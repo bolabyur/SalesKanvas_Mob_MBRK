@@ -9,6 +9,7 @@ import com.mhyddnn.mubarokappmobile.feature.auth.ui.LoginScreen
 import com.mhyddnn.mubarokappmobile.feature.dashboard.ui.DashboardScreen
 import com.mhyddnn.mubarokappmobile.feature.profile.ui.ProfileScreen
 import com.mhyddnn.mubarokappmobile.feature.salescanvas.salesCanvasGraph
+import com.mhyddnn.mubarokappmobile.feature.visit.visitGraph
 
 @Composable
 fun AppNavHost(
@@ -29,6 +30,7 @@ fun AppNavHost(
             )
         }
         salesCanvasGraph(navController)
+        visitGraph(navController)
         composable<Routes.Profile> {
             ProfileScreen(onBack = { navController.popBackStack() })
         }

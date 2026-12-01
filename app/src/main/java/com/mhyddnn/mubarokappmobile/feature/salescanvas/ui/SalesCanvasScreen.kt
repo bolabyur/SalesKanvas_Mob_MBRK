@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.AppScaffold
 import com.mhyddnn.mubarokappmobile.core.designsystem.EmptyView
 import com.mhyddnn.mubarokappmobile.core.designsystem.MenuShortcutCard
 import com.mhyddnn.mubarokappmobile.feature.salescanvas.SalesCanvasRoutes
+import com.mhyddnn.mubarokappmobile.feature.visit.VisitRoutes
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
 /**
@@ -39,6 +41,7 @@ fun SalesCanvasScreen(
         ) {
             listOf(
                 Triple("Plan", Icons.Default.EventNote, SalesCanvasRoutes.Plan),
+                Triple("Kunjungan", Icons.Default.Storefront, VisitRoutes.VisitList),
                 Triple("Penjualan", Icons.Default.ShoppingCart, SalesCanvasRoutes.Sale),
                 Triple("Retur", Icons.Default.SwapHoriz, SalesCanvasRoutes.Return),
                 Triple("Tagihan", Icons.Default.Receipt, SalesCanvasRoutes.Billing),
