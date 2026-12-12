@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppNavTransitions
 import com.mhyddnn.mubarokappmobile.feature.auth.ui.LoginScreen
 import com.mhyddnn.mubarokappmobile.feature.dashboard.ui.DashboardScreen
 import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.invoiceOutletGraph
@@ -18,7 +19,14 @@ fun AppNavHost(
     isDarkTheme: Boolean,
     navController: NavHostController = rememberNavController(),
 ) {
-    NavHost(navController = navController, startDestination = startDestination) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        enterTransition = { AppNavTransitions.enter },
+        exitTransition = { AppNavTransitions.exit },
+        popEnterTransition = { AppNavTransitions.popEnter },
+        popExitTransition = { AppNavTransitions.popExit },
+    ) {
         composable<Routes.Login> {
             LoginScreen(onLoggedIn = {
                 navController.navigate(Routes.Home) {

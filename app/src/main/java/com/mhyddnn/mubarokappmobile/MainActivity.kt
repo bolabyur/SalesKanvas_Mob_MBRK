@@ -7,13 +7,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mhyddnn.mubarokappmobile.core.datastore.ThemeMode
+import com.mhyddnn.mubarokappmobile.core.designsystem.ConnectivityBanner
 import com.mhyddnn.mubarokappmobile.core.designsystem.LoadingView
+import com.mhyddnn.mubarokappmobile.core.designsystem.SyncStatusIndicator
 import com.mhyddnn.mubarokappmobile.core.navigation.AppNavHost
 import com.mhyddnn.mubarokappmobile.core.navigation.Routes
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
@@ -37,13 +41,18 @@ class MainActivity : ComponentActivity() {
 
             MubarokAppTheme(darkTheme = darkTheme) {
                 Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.background)) {
-
                     when {
                         themeMode == null || loggedIn == null -> LoadingView()
-                        loggedIn == true -> AppNavHost(
-                            startDestination = Routes.Home,
-                            isDarkTheme = darkTheme
-                        )
+                        loggedIn == true -> Column(modifier = Modifier.fillMaxSize()) {
+                            ConnectivityBanner()
+                            SyncStatusIndicator()
+                            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                AppNavHost(
+                                    startDestination = Routes.Home,
+                                    isDarkTheme = darkTheme
+                                )
+                            }
+                        }
                         else -> AppNavHost(
                             startDestination = Routes.Login,
                             isDarkTheme = darkTheme
