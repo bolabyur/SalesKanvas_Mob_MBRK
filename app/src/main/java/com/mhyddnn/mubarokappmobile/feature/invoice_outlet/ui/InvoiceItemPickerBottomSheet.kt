@@ -32,23 +32,16 @@ fun InvoiceItemPickerBottomSheet(
 
     AppBottomSheet(isVisible = isVisible, onDismiss = onDismiss) {
         AppBottomSheetHandle()
-
         AppText("Tambah item", style = AppTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
-
-        AppStitchSearchField(
-            value = state.searchProductQuery,
-            onValueChange = onSearchChange,
-            placeholder = "Cari produk..."
-        )
+        AppStitchSearchField(value = state.searchProductQuery, onValueChange = onSearchChange, placeholder = "Cari produk...")
         Spacer(Modifier.height(16.dp))
 
         if (selectedProduct == null) {
-            // VALIDASI & FILTER PRODUK
             val filteredProducts = state.products.filter { product ->
                 val matchSearch = product.name?.contains(state.searchProductQuery, true) == true
                 val hasPrice = product.produkHargas?.any { it.tipeHargaId == state.selectedOutlet?.tipeHargaId } == true
-                matchSearch && hasPrice // Hanya tampilkan produk yang harganya sudah diatur untuk outlet ini
+                matchSearch && hasPrice
             }
 
             if (filteredProducts.isEmpty()) {
@@ -103,15 +96,10 @@ fun InvoiceItemPickerBottomSheet(
                     }
                 }
             }
-
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSecondaryButton(text = "Batal", onClick = { selectedProduct = null; qty = 1 }, modifier = Modifier.weight(1f))
-                AppPrimaryButton(text = "Tambah", onClick = {
-                    onAddItem(selectedProduct!!.id, qty)
-                    selectedProduct = null
-                    qty = 1
-                }, modifier = Modifier.weight(1f))
+                AppPrimaryButton(text = "Tambah", onClick = { onAddItem(selectedProduct!!.id, qty); selectedProduct = null; qty = 1 }, modifier = Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(24.dp))

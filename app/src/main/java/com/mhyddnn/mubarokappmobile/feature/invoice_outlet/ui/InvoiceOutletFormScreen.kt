@@ -33,7 +33,6 @@ fun InvoiceOutletFormScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Notifikasi Sukses
     LaunchedEffect(state.createdId) {
         state.createdId?.let { id ->
             Toast.makeText(context, "Invoice berhasil dibuat!", Toast.LENGTH_SHORT).show()
@@ -41,7 +40,6 @@ fun InvoiceOutletFormScreen(
         }
     }
 
-    // Notifikasi Offline
     LaunchedEffect(state.queued) {
         if (state.queued) {
             Toast.makeText(context, "Invoice disimpan offline. Akan dikirim otomatis.", Toast.LENGTH_LONG).show()
@@ -49,26 +47,19 @@ fun InvoiceOutletFormScreen(
         }
     }
 
-    // Notifikasi Error (Misal Stok Habis)
     LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { error ->
-            Toast.makeText(context, error, Toast.LENGTH_LONG).show()
-        }
+        state.errorMessage?.let { error -> Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
     }
 
     AppScaffold(title = "Buat Invoice", onBack = onBack) {
         when {
             state.isLoadingMaster -> LoadingView(Modifier.fillMaxSize())
-            state.isOffline && !state.hasCachedData -> {
-                OfflineEmptyState(onRetry = viewModel::loadMasterData)
-            }
-            else -> {
-                InvoiceFormContent(
-                    state = state,
-                    viewModel = viewModel,
-                    modifier = Modifier.fillMaxSize().background(AppTheme.colors.background)
-                )
-            }
+            state.isOffline && !state.hasCachedData -> OfflineEmptyState(onRetry = viewModel::loadMasterData)
+            else -> InvoiceFormContent(
+                state = state,
+                viewModel = viewModel,
+                modifier = Modifier.fillMaxSize().background(AppTheme.colors.background)
+            )
         }
 
         InvoiceItemPickerBottomSheet(
@@ -95,7 +86,6 @@ private fun OfflineEmptyState(onRetry: () -> Unit) {
             AppStitchIcon(imageVector = Icons.Default.WifiOff, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant)
             AppText("Anda sedang offline. Invoice akan disimpan dan dikirim saat online.", style = AppTheme.typography.bodyMedium)
         }
-
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
@@ -218,11 +208,6 @@ private fun InvoiceFormContent(
             AppText(Formatters.rupiah(state.totalEstimasi.toLong()), style = AppTheme.typography.titleMedium)
         }
 
-        AppPrimaryButton(
-            text = "Simpan invoice",
-            onClick = viewModel::submit,
-            loading = state.isSaving,
-            modifier = Modifier.fillMaxWidth()
-        )
+        AppPrimaryButton(text = "Simpan invoice", onClick = viewModel::submit, loading = state.isSaving, modifier = Modifier.fillMaxWidth())
     }
 }

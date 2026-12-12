@@ -3,6 +3,7 @@ package com.mhyddnn.mubarokappmobile.feature.invoice_outlet.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mhyddnn.mubarokappmobile.core.common.Result
+import com.mhyddnn.mubarokappmobile.core.datastore.SessionManager
 import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.data.OutletDto
 import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.domain.InvoiceOutlet
 import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.domain.InvoiceOutletRepository
@@ -11,6 +12,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -24,20 +26,23 @@ data class InvoiceOutletListUiState(
     val errorMessage: String? = null,
     val offlineMessage: String? = null,
     val pendingInvoices: List<PendingInvoiceOutlet> = emptyList(),
-    val availableOutlets: List<OutletDto> = emptyList() // STATE BARU UNTUK FILTER
+    val availableOutlets: List<OutletDto> = emptyList(),
+    val canCreate: Boolean = false
 )
 
 @HiltViewModel
 class InvoiceOutletListViewModel @Inject constructor(
     private val repository: InvoiceOutletRepository,
+    private val sessionManager: SessionManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InvoiceOutletListUiState())
     val uiState: StateFlow<InvoiceOutletListUiState> = _uiState.asStateFlow()
 
     init {
+        checkPermissions()
         load()
-        loadOutlets() // Panggil data outlet asli
+        loadOutlets()
         repository.pendingInvoices
             .onEach { list ->
                 val synced = list.size < _uiState.value.pendingInvoices.size
@@ -47,24 +52,28 @@ class InvoiceOutletListViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    // FUNGSI BARU UNTUK MENGAMBIL OUTLET DARI API
+    private fun checkPermissions() {
+        viewModelScope.launch {
+            val session = sessionManager.session.firstOrNull()
+            val hasCreate = session?.permissions?.contains("invoice:create") == true ||
+                    session?.permissions?.contains("superadmin") == true ||
+                    session?.roleName?.lowercase()?.contains("super") == true
+            _uiState.update { it.copy(canCreate = hasCreate) }
+        }
+    }
+
     fun loadOutlets() {
         viewModelScope.launch {
             when (val result = repository.getOutlets()) {
                 is Result.Success -> _uiState.update { it.copy(availableOutlets = result.data) }
-                is Result.Error -> { /* Abaikan jika gagal, filter tetap kosong */ }
+                is Result.Error -> { }
                 Result.Loading -> Unit
             }
         }
     }
 
-    fun retryPending(id: String) {
-        viewModelScope.launch { repository.retryPending(id) }
-    }
-
-    fun discardPending(id: String) {
-        viewModelScope.launch { repository.discardPending(id) }
-    }
+    fun retryPending(id: String) { viewModelScope.launch { repository.retryPending(id) } }
+    fun discardPending(id: String) { viewModelScope.launch { repository.discardPending(id) } }
 
     fun load() {
         if (_uiState.value.isLoading) return
@@ -87,23 +96,15 @@ class InvoiceOutletListViewModel @Inject constructor(
     private suspend fun fetch() {
         when (val result = repository.getInvoices()) {
             is Result.Success -> _uiState.update { state ->
-                state.copy(
-                    isLoading = false, isRefreshing = false,
-                    invoices = result.data, errorMessage = null, offlineMessage = null,
-                )
+                state.copy(isLoading = false, isRefreshing = false, invoices = result.data, errorMessage = null, offlineMessage = null)
             }
             is Result.Error -> {
                 val cached = repository.cachedInvoices()
                 _uiState.update { state ->
                     if (cached.isNotEmpty()) {
-                        state.copy(
-                            isLoading = false, isRefreshing = false,
-                            invoices = cached, errorMessage = null, offlineMessage = result.message,
-                        )
+                        state.copy(isLoading = false, isRefreshing = false, invoices = cached, errorMessage = null, offlineMessage = result.message)
                     } else {
-                        state.copy(
-                            isLoading = false, isRefreshing = false, errorMessage = result.message,
-                        )
+                        state.copy(isLoading = false, isRefreshing = false, errorMessage = result.message)
                     }
                 }
             }

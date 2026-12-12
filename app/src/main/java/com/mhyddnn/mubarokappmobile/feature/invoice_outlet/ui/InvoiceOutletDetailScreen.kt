@@ -43,6 +43,7 @@ fun InvoiceOutletDetailScreen(
                 else -> InvoiceDetailContent(
                     invoice = state.invoice!!,
                     cancelErrorMessage = state.cancelErrorMessage,
+                    canUpdate = state.canUpdate,
                     onShowCancelDialog = { showCancelDialog = true }
                 )
             }
@@ -67,6 +68,7 @@ fun InvoiceOutletDetailScreen(
 private fun InvoiceDetailContent(
     invoice: InvoiceOutletDto,
     cancelErrorMessage: String?,
+    canUpdate: Boolean,
     onShowCancelDialog: () -> Unit
 ) {
     val isBatal = invoice.status == "BATAL"
@@ -76,25 +78,23 @@ private fun InvoiceDetailContent(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (cancelErrorMessage != null) {
-            ErrorBanner(message = cancelErrorMessage)
-        }
-
-        if (isBatal) {
-            CancelledBanner()
-        }
+        if (cancelErrorMessage != null) ErrorBanner(message = cancelErrorMessage)
+        if (isBatal) CancelledBanner()
 
         HeaderCard(invoice = invoice, isBatal = isBatal)
 
-        Column(
-            modifier = Modifier.alpha(if (isBatal) 0.65f else 1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(modifier = Modifier.alpha(if (isBatal) 0.65f else 1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoCard(invoice = invoice)
             ItemCard(invoice = invoice)
+
+            // KARTU PIUTANG (HANYA UNTUK KREDIT)
+            if (invoice.tipePembayaran == "Kredit" && invoice.kartuPiutangOutlet != null) {
+                PiutangCard(invoice = invoice)
+            }
         }
 
-        if (canCancel) {
+        // TOMBOL BATAL (HANYA JIKA PUNYA IZIN & STATUS DRAFT)
+        if (canCancel && canUpdate) {
             Spacer(Modifier.height(16.dp))
             AppSecondaryButton(
                 text = "Batalkan invoice",
@@ -106,13 +106,21 @@ private fun InvoiceDetailContent(
 }
 
 @Composable
+private fun PiutangCard(invoice: InvoiceOutletDto) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AppText(text = "Piutang", style = AppTheme.typography.titleSmall)
+        LabeledRow("Sisa piutang", Formatters.rupiah((invoice.kartuPiutangOutlet?.sisaPiutang?.toDoubleOrNull() ?: 0.0).toLong()))
+        LabeledRow("Jatuh tempo", Formatters.displayIsoDate(invoice.kartuPiutangOutlet?.jatuhTempo?.take(10) ?: "-"))
+    }
+}
+
+@Composable
 private fun ErrorBanner(message: String) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppTheme.colors.error.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
-            .border(1.dp, AppTheme.colors.error, RoundedCornerShape(10.dp))
-            .padding(12.dp),
+        modifier = Modifier.fillMaxWidth().background(AppTheme.colors.error.copy(alpha = 0.1f), RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.error, RoundedCornerShape(10.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -124,11 +132,7 @@ private fun ErrorBanner(message: String) {
 @Composable
 private fun CancelledBanner() {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppTheme.colors.error.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
-            .border(1.dp, AppTheme.colors.error.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
-            .padding(12.dp),
+        modifier = Modifier.fillMaxWidth().background(AppTheme.colors.error.copy(alpha = 0.1f), RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.error.copy(alpha = 0.3f), RoundedCornerShape(10.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -140,14 +144,9 @@ private fun CancelledBanner() {
 @Composable
 private fun HeaderCard(invoice: InvoiceOutletDto, isBatal: Boolean) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
-            .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
-            .padding(16.dp)
+        modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(16.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            // BasicText untuk strikethrough
             BasicText(
                 text = invoice.documentNumber ?: "-",
                 style = AppTheme.typography.titleMedium.copy(
@@ -155,19 +154,10 @@ private fun HeaderCard(invoice: InvoiceOutletDto, isBatal: Boolean) {
                     color = if (isBatal) AppTheme.colors.onSurfaceVariant else AppTheme.colors.onSurface
                 )
             )
-
-            if (isBatal) {
-                AppBadge(text = "Batal", isDanger = true)
-            } else {
-                AppBadge(text = invoice.status ?: "DRAFT", isOutline = true)
-            }
+            if (isBatal) AppBadge(text = "Batal", isDanger = true) else AppBadge(text = invoice.status ?: "DRAFT", isOutline = true)
         }
         Spacer(Modifier.height(4.dp))
-        AppText(
-            text = Formatters.displayIsoDate(invoice.tglInvoice?.take(10) ?: ""),
-            style = AppTheme.typography.bodySmall,
-            color = AppTheme.colors.onSurfaceVariant
-        )
+        AppText(Formatters.displayIsoDate(invoice.tglInvoice?.take(10) ?: ""), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         AppText(
             text = Formatters.rupiah((invoice.totalTagihan?.toDoubleOrNull() ?: 0.0).toLong()),
@@ -180,11 +170,7 @@ private fun HeaderCard(invoice: InvoiceOutletDto, isBatal: Boolean) {
 @Composable
 private fun InfoCard(invoice: InvoiceOutletDto) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
-            .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
-            .padding(16.dp)
+        modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(16.dp)
     ) {
         AppText(text = "Informasi", style = AppTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         LabeledRow("Outlet", invoice.outlet?.namaToko ?: "-")
@@ -196,11 +182,7 @@ private fun InfoCard(invoice: InvoiceOutletDto) {
 @Composable
 private fun ItemCard(invoice: InvoiceOutletDto) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
-            .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
-            .padding(16.dp)
+        modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(16.dp)
     ) {
         AppText(text = "Item", style = AppTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))
         invoice.detailInvoiceOutlets?.forEach { detail ->
@@ -214,10 +196,7 @@ private fun ItemCard(invoice: InvoiceOutletDto) {
 
 @Composable
 private fun LabeledRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         AppText(label, style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurfaceVariant)
         AppText(value, style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurface)
     }

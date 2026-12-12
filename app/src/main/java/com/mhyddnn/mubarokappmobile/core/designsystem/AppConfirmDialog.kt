@@ -53,26 +53,12 @@ fun AppConfirmDialog(
             ) {
                 AppText(title, style = AppTheme.typography.titleLarge)
                 AppText(message, style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurfaceVariant)
-
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    AppSecondaryButton(
-                        text = "Kembali",
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f)
-                    )
+                    AppSecondaryButton(text = "Kembali", onClick = onDismiss, modifier = Modifier.weight(1f))
                     if (isDestructive) {
-                        // Gunakan tombol merah solid
-                        AppDestructiveButton(
-                            text = confirmText,
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f)
-                        )
+                        AppDestructiveButton(text = confirmText, onClick = onConfirm, modifier = Modifier.weight(1f))
                     } else {
-                        AppPrimaryButton(
-                            text = confirmText,
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f)
-                        )
+                        AppPrimaryButton(text = confirmText, onClick = onConfirm, modifier = Modifier.weight(1f))
                     }
                 }
             }

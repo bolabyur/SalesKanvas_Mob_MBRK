@@ -32,12 +32,9 @@ fun InvoiceOutletListScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showFilterSheet by remember { mutableStateOf(false) }
-
-    // STATE UNTUK FILTER (DIPINDAHKAN KE SINI AGAR BISA DIAKSES OLEH LIST DAN BOTTOM SHEET)
     var searchQuery by remember { mutableStateOf("") }
     var selectedTipePembayaran by remember { mutableStateOf("Semua") }
     var selectedOutletFilter by remember { mutableStateOf("Semua outlet") }
-    var selectedDateRange by remember { mutableStateOf("") }
 
     AppScaffold(
         title = "Invoice Outlet",
@@ -46,8 +43,10 @@ fun InvoiceOutletListScreen(
             AppIconButton(onClick = { showFilterSheet = true }) {
                 AppStitchIcon(Icons.Default.FilterList, contentDescription = "Filter")
             }
-            AppIconButton(onClick = onAddClick) {
-                AppStitchIcon(Icons.Default.Add, contentDescription = "Tambah")
+            if (state.canCreate) {
+                AppIconButton(onClick = onAddClick) {
+                    AppStitchIcon(Icons.Default.Add, contentDescription = "Tambah")
+                }
             }
         },
     ) {
@@ -61,7 +60,6 @@ fun InvoiceOutletListScreen(
                 )
                 Spacer(Modifier.height(16.dp))
 
-                // FILTER CHIPS (Tunai/Kredit)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Semua", "Tunai", "Kredit").forEach { filter ->
                         val isSelected = selectedTipePembayaran == filter
@@ -90,32 +88,34 @@ fun InvoiceOutletListScreen(
                 }
                 Spacer(Modifier.height(16.dp))
 
-                // LOGIKA FILTERING
-                val filteredInvoices = state.invoices.filter { invoice ->
-                    val matchSearch = searchQuery.isEmpty() ||
-                            invoice.documentNumber?.contains(searchQuery, true) == true ||
-                            invoice.outletName?.contains(searchQuery, true) == true
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    val filteredInvoices = state.invoices.filter { invoice ->
+                        val matchSearch = searchQuery.isEmpty() ||
+                                invoice.documentNumber?.contains(searchQuery, true) == true ||
+                                invoice.outletName?.contains(searchQuery, true) == true
+                        val matchTipe = selectedTipePembayaran == "Semua" || invoice.tipePembayaran == selectedTipePembayaran
+                        val matchOutlet = selectedOutletFilter == "Semua outlet" || invoice.outletName == selectedOutletFilter
+                        matchSearch && matchTipe && matchOutlet
+                    }
 
-                    val matchTipe = selectedTipePembayaran == "Semua" || invoice.tipePembayaran == selectedTipePembayaran
-
-                    val matchOutlet = selectedOutletFilter == "Semua outlet" || invoice.outletName == selectedOutletFilter
-
-                    matchSearch && matchTipe && matchOutlet
-                }
-
-                if (state.isLoading) {
-                    LoadingView(Modifier.fillMaxSize())
-                } else if (state.invoices.isEmpty() && state.pendingInvoices.isEmpty()) {
-                    EmptyView("Belum ada Invoice", Modifier.fillMaxSize())
-                } else if (filteredInvoices.isEmpty() && state.pendingInvoices.isEmpty()) {
-                    EmptyView("Tidak ada invoice yang sesuai filter", Modifier.fillMaxSize())
-                } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        state.pendingInvoices.forEach { pending ->
-                            item { PendingInvoiceCard(pending, viewModel::retryPending, viewModel::discardPending) }
-                        }
-                        items(filteredInvoices) { invoice ->
-                            InvoiceCard(invoice, onClick = { onInvoiceClick(invoice.id) })
+                    if (state.isLoading) {
+                        LoadingView(Modifier.fillMaxSize())
+                    } else if (state.invoices.isEmpty() && state.pendingInvoices.isEmpty()) {
+                        EmptyView("Belum ada Invoice", Modifier.fillMaxSize())
+                    } else if (filteredInvoices.isEmpty() && state.pendingInvoices.isEmpty()) {
+                        EmptyView("Tidak ada invoice yang sesuai filter", Modifier.fillMaxSize())
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(bottom = 16.dp)
+                        ) {
+                            state.pendingInvoices.forEach { pending ->
+                                item { PendingInvoiceCard(pending, viewModel::retryPending, viewModel::discardPending) }
+                            }
+                            items(filteredInvoices) { invoice ->
+                                InvoiceCard(invoice, onClick = { onInvoiceClick(invoice.id) })
+                            }
                         }
                     }
                 }
@@ -125,10 +125,9 @@ fun InvoiceOutletListScreen(
                 isVisible = showFilterSheet,
                 availableOutlets = state.availableOutlets,
                 onDismiss = { showFilterSheet = false },
-                onApply = { outletFilter, tipeFilter, dateFilter ->
+                onApply = { outletFilter, tipeFilter, _ ->
                     selectedOutletFilter = outletFilter
                     selectedTipePembayaran = tipeFilter
-                    selectedDateRange = dateFilter // Disimpan untuk implementasi masa depan
                     showFilterSheet = false
                 }
             )
@@ -156,7 +155,7 @@ fun InvoiceCard(invoice: InvoiceOutlet, onClick: () -> Unit) {
                 AppStitchIcon(Icons.Default.Storefront, contentDescription = "Outlet", modifier = Modifier.size(16.dp), tint = AppTheme.colors.onSurfaceVariant)
                 AppText(invoice.outletName ?: "-", style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurfaceVariant)
             }
-            AppText(invoice.tglInvoice, style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
+            AppText(Formatters.displayIsoDate(invoice.tglInvoice), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
         }
         Spacer(Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
