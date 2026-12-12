@@ -11,15 +11,23 @@ import com.mhyddnn.mubarokappmobile.core.sync.SyncQueueDao
 import com.mhyddnn.mubarokappmobile.core.sync.SyncQueueEntity
 import com.mhyddnn.mubarokappmobile.core.sync.SyncScheduler
 import com.mhyddnn.mubarokappmobile.core.sync.isTransient
-import com.mhyddnn.mubarokappmobile.feature.visit.domain.*
+import com.mhyddnn.mubarokappmobile.feature.visit.domain.CreateVisitOutcome
+import com.mhyddnn.mubarokappmobile.feature.visit.domain.NewVisit
+import com.mhyddnn.mubarokappmobile.feature.visit.domain.PendingVisit
+import com.mhyddnn.mubarokappmobile.feature.visit.domain.Visit
+import com.mhyddnn.mubarokappmobile.feature.visit.domain.VisitMasterData
+import com.mhyddnn.mubarokappmobile.feature.visit.domain.VisitRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 
-// Unik di seluruh app — dipakai syncQueueDao.observe() untuk memisahkan antrean per fitur.
 private const val KIND_VISIT_CREATE = "visit-create"
-private const val KIND_VISIT_STATUS = "visit-status"
+private const val KIND_VISIT_STATUS = "visit-status" // <-- DITAMBAHKAN
 
 class VisitRepositoryImpl @Inject constructor(
     private val api: VisitApi,
@@ -28,30 +36,26 @@ class VisitRepositoryImpl @Inject constructor(
     private val sessionManager: SessionManager,
     private val syncScheduler: SyncScheduler,
 ) : VisitRepository {
-
     private val gson = Gson()
 
-    /** Username aktif; null = belum login (cache tidak ditulis/dibaca). */
     private suspend fun owner(): String? = sessionManager.session.first()?.username
 
-    private fun VisitEntity.toDomain(): Visit =
-        gson.fromJson(json, VisitDto::class.java).toDomain()
+    private fun VisitCacheEntity.toDomain(): Visit = gson.fromJson(json, VisitDto::class.java).toDomain()
 
-    override suspend fun getVisits(page: Int, limit: Int): Result<Page<Visit>> {
-        val result = safeApiCall { api.getVisits(page, limit) }.map { it.toPage() }
+    override suspend fun getVisits(page: Int, limit: Int, search: String?): Result<Page<Visit>> {
+        val result = safeApiCall { api.getVisits(page, limit, search) }.map { it.toPage() }
         val owner = owner()
         if (result is Result.Success && owner != null) {
-            val entities = result.data.items.mapIndexed { i, dto ->
-                VisitEntity(owner, dto.id, position = (page - 1) * limit + i, json = gson.toJson(dto))
+            val entities = result.data.items.mapIndexed { index, dto ->
+                VisitCacheEntity(owner, dto.id, (page - 1) * limit + index, gson.toJson(dto))
             }
-            // Halaman 1 = snapshot terbaru → ganti total; halaman berikutnya hanya menambah.
             if (page == 1) dao.replace(owner, entities) else dao.upsert(entities)
         }
         return result.map { it.mapItems(VisitDto::toDomain) }
     }
 
     override suspend fun cachedVisits(): List<Visit> =
-        owner()?.let { dao.all(it).map { e -> e.toDomain() } }.orEmpty()
+        owner()?.let { dao.all(it).map { entity -> entity.toDomain() } }.orEmpty()
 
     override suspend fun cachedVisit(id: Int): Visit? =
         owner()?.let { dao.get(it, id)?.toDomain() }
@@ -60,10 +64,7 @@ class VisitRepositoryImpl @Inject constructor(
         val result = safeApiCall { api.getVisit(id) }
         val owner = owner()
         if (result is Result.Success && owner != null) {
-            // Hanya perbarui yang sudah ada di cache, agar urutan daftar tidak berubah.
-            dao.get(owner, id)?.let {
-                dao.upsert(listOf(it.copy(json = gson.toJson(result.data))))
-            }
+            dao.get(owner, id)?.let { dao.upsert(listOf(it.copy(json = gson.toJson(result.data)))) }
         }
         return result.map { it.toDomain() }
     }
@@ -72,17 +73,13 @@ class VisitRepositoryImpl @Inject constructor(
         val owner = owner()
         val fresh = safeApiCall { api.getMarketAreas() }.map { VisitMasterCacheDto(it) }
         if (fresh is Result.Success) {
-            owner?.let { dao.upsertMaster(VisitMasterEntity(it, gson.toJson(fresh.data))) }
+            owner?.let { dao.upsertMaster(VisitMasterCacheEntity(it, gson.toJson(fresh.data))) }
             return Result.Success(fresh.data.toDomain())
         }
         val error = fresh as Result.Error
         val cached = owner?.let { dao.master(it) }
-            ?: return error.copy(
-                message = "${error.message} Buka form ini sekali saat online agar bisa dipakai offline."
-            )
-        return Result.Success(
-            gson.fromJson(cached.json, VisitMasterCacheDto::class.java).toDomain(error.message)
-        )
+            ?: return error.copy(message = "${error.message} Buka form ini sekali saat online.")
+        return Result.Success(gson.fromJson(cached.json, VisitMasterCacheDto::class.java).toDomain(error.message))
     }
 
     override suspend fun cachedMasterData(): VisitMasterData? = owner()
@@ -92,27 +89,19 @@ class VisitRepositoryImpl @Inject constructor(
     override suspend fun createVisit(visit: NewVisit): Result<CreateVisitOutcome> {
         val owner = owner() ?: return Result.Error("Belum login")
         val request = visit.toRequest()
-        // Key yang sama untuk online & antrean: bila server sempat menyimpan tapi balasan hilang,
-        // kiriman ulang mengembalikan kunjungan yang sama, bukan kunjungan kedua.
         val key = UUID.randomUUID().toString()
         val result = safeApiCall { api.createVisit(key, request) }
         if (result !is Result.Error || !result.isTransient()) {
             return result.map { CreateVisitOutcome.Created(it.toDomain()) }
         }
         syncQueueDao.insert(
-            SyncQueueEntity(
-                id = key,
-                owner = owner,
-                kind = KIND_VISIT_CREATE,
-                path = "visit",
-                body = gson.toJson(request),
-            ),
+            SyncQueueEntity(id = key, owner = owner, kind = KIND_VISIT_CREATE, path = "visit", body = gson.toJson(request)),
         )
         syncScheduler.schedule()
         return Result.Success(CreateVisitOutcome.Queued)
     }
 
-    /** Aman dikirim ulang tanpa key: BE membalas sukses bila status sudah sama. */
+    // <-- FUNGSI INI SEBELUMNYA HILANG, SEKARANG DITAMBAHKAN -->
     override suspend fun updateStatus(visitId: Int, status: String) {
         val owner = checkNotNull(owner()) { "Belum login" }
         syncQueueDao.insert(
@@ -129,21 +118,21 @@ class VisitRepositoryImpl @Inject constructor(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    override val pendingVisits: Flow<List<PendingVisit>> = sessionManager.session.flatMapLatest { s ->
-        if (s == null) flowOf(emptyList())
-        else syncQueueDao.observe(s.username, KIND_VISIT_CREATE).map { items ->
-            items.map { it.toPendingVisit() }
+    override val pendingVisits: Flow<List<PendingVisit>> = sessionManager.session.flatMapLatest { session ->
+        if (session == null) flowOf(emptyList())
+        else syncQueueDao.observe(session.username, KIND_VISIT_CREATE).map { items ->
+            items.map { item ->
+                val request = gson.fromJson(item.body, CreateVisitRequest::class.java)
+                PendingVisit(item.id, request.storeName, request.visitDate, item.error.takeIf { item.status == SyncQueueEntity.STATUS_FAILED })
+            }
         }
     }
 
     override suspend fun retryPending(id: String) {
-        val owner = owner() ?: return
-        syncQueueDao.retry(id, owner)
-        syncScheduler.schedule()
+        owner()?.let { syncQueueDao.retry(id, it); syncScheduler.schedule() }
     }
 
     override suspend fun discardPending(id: String) {
-        val owner = owner() ?: return
-        syncQueueDao.delete(id, owner)
+        owner()?.let { syncQueueDao.delete(id, it) }
     }
 }

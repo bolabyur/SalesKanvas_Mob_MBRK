@@ -12,7 +12,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class VisitModule {
-
     @Binds
     @Singleton
     abstract fun bindVisitRepository(impl: VisitRepositoryImpl): VisitRepository

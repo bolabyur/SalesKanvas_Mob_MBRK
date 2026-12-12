@@ -32,7 +32,7 @@ android {
         debug {
             // Server dev (NestJS) di LAN. Device fisik menembak IP host langsung.
             // (Emulator: ganti ke http://10.0.2.2:53110/api/) — port = PORT di .env sales-kanvas-be.
-            buildConfigField("String", "BASE_URL", "\"http://192.168.1.4:53110/api/\"")
+            buildConfigField("String", "BASE_URL", "\"http://192.168.1.4:53103/api/\"")
             // Login asli (BE lokal aktif): Bearer token diperlukan untuk endpoint terlindungi.
             // Set true hanya untuk dev UI cepat tanpa BE (sesi dev tanpa token → API 401).
             buildConfigField("boolean", "SKIP_LOGIN", "false")

@@ -19,6 +19,7 @@ interface VisitApi {
     suspend fun getVisits(
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 10,
+        @Query("search") search: String? = null,
     ): Response<ApiResponse<VisitPageDto>>
 
     @GET("visit/{id}")

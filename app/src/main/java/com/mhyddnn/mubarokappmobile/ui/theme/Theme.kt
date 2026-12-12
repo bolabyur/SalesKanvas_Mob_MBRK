@@ -9,7 +9,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
+// Mengambil dari Color.kt
 val LocalAppColors = compositionLocalOf { LightAppColors }
+// Mengambil dari Typography.kt
 val LocalAppTypography = compositionLocalOf { AppTypographyDefault }
 
 object AppTheme {
