@@ -9,11 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.composables.core.ModalBottomSheet
 import com.composables.core.Scrim
 import com.composables.core.Sheet
@@ -30,11 +30,6 @@ import com.composables.core.SheetDetent
 import com.composables.core.rememberModalBottomSheetState
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-/**
- * Dropdown pilihan tunggal yang generik. [items] bisa tipe apa saja; [itemLabel]
- *
- * Klik field membuka **bottom sheet** berisi daftar pilihan.
- */
 @Composable
 fun <T> AppDropdown(
     label: String,
@@ -59,7 +54,7 @@ fun <T> AppDropdown(
             errorText = errorText,
             enabled = enabled,
             trailingIcon = {
-                AppIcon(imageVector = Icons.Default.ArrowDropDown, contentDescription = null, tint = colors.onSurfaceVariant)
+                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_chevron_down, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
             },
         ) {
             AppText(
@@ -70,8 +65,6 @@ fun <T> AppDropdown(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        // Overlay transparan menangkap tap di seluruh area field — field di atas hanya teks
-        // statis (bukan input), tapi tetap dilapis biar area sentuh konsisten dengan field lain.
         Box(
             modifier = Modifier
                 .matchParentSize()

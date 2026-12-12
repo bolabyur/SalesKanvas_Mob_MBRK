@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dns
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,22 +20,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.BuildConfig
-import com.mhyddnn.mubarokappmobile.core.designsystem.AppIcon
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppLucideIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppPrimaryButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppText
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextField
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.composeunstyled.UnstyledButton
 
-/**
- * Layar login, dipakai di dua keadaan:
- * - **Login awal**: host navigasi Login; setelah sukses `MainActivity` di redirect ke Home
- * - **Login ulang** (needsRelogin, dibuka dari Dashboard): sesi masih ada, jadi [onLoggedIn]
- *   menutup layar ini kembali ke layar asal. Username terisi otomatis dari sesi.
- *
- * Tombol "Atur Server (Dev)" hanya ada di build debug [mengatur ip server].
- */
 @Composable
 fun LoginScreen(
     onLoggedIn: () -> Unit = {},
@@ -61,10 +53,7 @@ fun LoginScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AppText(
-            text = "Sales Mubarok Mobile",
-            style = AppTheme.typography.headlineSmall,
-        )
+        AppText(text = "Sales Mubarok Mobile", style = AppTheme.typography.headlineSmall)
 
         AppTextField(
             value = state.username,
@@ -84,11 +73,7 @@ fun LoginScreen(
         )
 
         if (state.generalError != null) {
-            AppText(
-                text = state.generalError!!,
-                color = AppTheme.colors.error,
-                style = AppTheme.typography.bodySmall,
-            )
+            AppText(text = state.generalError!!, color = AppTheme.colors.error, style = AppTheme.typography.bodySmall)
         }
 
         AppPrimaryButton(
@@ -100,10 +85,10 @@ fun LoginScreen(
 
         if (BuildConfig.DEBUG) {
             UnstyledButton(onClick = { showServerDialog = true }, contentPadding = PaddingValues(8.dp)) {
-                AppIcon(
-                    imageVector = Icons.Default.Dns,
+                AppLucideIcon(
+                    drawableRes = LucideR.drawable.lucide_ic_server,
                     contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp),
+                    modifier = Modifier.padding(end = 8.dp).size(20.dp),
                     tint = AppTheme.colors.primary,
                 )
                 AppText(text = "Atur Server (Dev)", color = AppTheme.colors.primary, style = AppTheme.typography.labelLarge)

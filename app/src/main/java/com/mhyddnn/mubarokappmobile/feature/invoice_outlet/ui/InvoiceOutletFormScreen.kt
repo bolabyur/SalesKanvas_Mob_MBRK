@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.common.Formatters
 import com.mhyddnn.mubarokappmobile.core.designsystem.*
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
@@ -83,7 +80,7 @@ private fun OfflineEmptyState(onRetry: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            AppStitchIcon(imageVector = Icons.Default.WifiOff, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant)
+            AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_wifi_off, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
             AppText("Anda sedang offline. Invoice akan disimpan dan dikirim saat online.", style = AppTheme.typography.bodyMedium)
         }
         Column(
@@ -95,7 +92,7 @@ private fun OfflineEmptyState(onRetry: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AppStitchIcon(imageVector = Icons.Default.CloudOff, contentDescription = "No Data", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(48.dp))
+                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_cloud_off, contentDescription = "No Data", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.height(16.dp))
                 AppText("Data belum tersimpan", style = AppTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
@@ -123,12 +120,13 @@ private fun InvoiceFormContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AppStitchIcon(imageVector = Icons.Default.WifiOff, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant)
+                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_wifi_off, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
                 AppText("Anda sedang offline. Invoice akan disimpan dan dikirim saat online.", style = AppTheme.typography.bodyMedium)
             }
         }
 
-        AppStitchDropdown(
+        // Menggunakan AppDropdown (BottomSheet) alih-alih AppStitchDropdown (Popup)
+        AppDropdown(
             label = "Plan kanvas *",
             items = state.plans,
             selected = state.selectedPlan,
@@ -137,7 +135,7 @@ private fun InvoiceFormContent(
             errorText = state.fieldErrors["plan"]
         )
 
-        AppStitchDropdown(
+        AppDropdown(
             label = "Outlet *",
             items = state.outlets,
             selected = state.selectedOutlet,
@@ -189,7 +187,7 @@ private fun InvoiceFormContent(
                             AppText(Formatters.rupiah((detail.qty * harga).toLong()), style = AppTheme.typography.bodyMedium)
                             Spacer(Modifier.width(8.dp))
                             AppIconButton(onClick = { viewModel.removeDetail(index) }) {
-                                AppStitchIcon(Icons.Default.Delete, contentDescription = "Hapus", tint = AppTheme.colors.error)
+                                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_trash_2, contentDescription = "Hapus", tint = AppTheme.colors.error, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
@@ -208,6 +206,18 @@ private fun InvoiceFormContent(
             AppText(Formatters.rupiah(state.totalEstimasi.toLong()), style = AppTheme.typography.titleMedium)
         }
 
-        AppPrimaryButton(text = "Simpan invoice", onClick = viewModel::submit, loading = state.isSaving, modifier = Modifier.fillMaxWidth())
+        var hapticTrigger by remember { mutableIntStateOf(0) }
+
+        // Panggil efek haptic di luar tombol (biasanya di root Composable)
+        AppHaptic(trigger = hapticTrigger, pattern = HapticPattern.Success)
+        AppPrimaryButton(
+            text = "Simpan invoice",
+            onClick = {
+                hapticTrigger++ // Memicu getaran sukses
+                viewModel.submit()
+            },
+            loading = state.isSaving,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

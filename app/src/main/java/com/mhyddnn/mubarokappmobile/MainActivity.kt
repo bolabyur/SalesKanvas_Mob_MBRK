@@ -37,11 +37,17 @@ class MainActivity : ComponentActivity() {
 
             MubarokAppTheme(darkTheme = darkTheme) {
                 Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.background)) {
-                    // Tahan di splash sampai tema & sesi terbaca.
+
                     when {
                         themeMode == null || loggedIn == null -> LoadingView()
-                        loggedIn == true -> AppNavHost(startDestination = Routes.Home)
-                        else -> AppNavHost(startDestination = Routes.Login)
+                        loggedIn == true -> AppNavHost(
+                            startDestination = Routes.Home,
+                            isDarkTheme = darkTheme
+                        )
+                        else -> AppNavHost(
+                            startDestination = Routes.Login,
+                            isDarkTheme = darkTheme
+                        )
                     }
                 }
             }

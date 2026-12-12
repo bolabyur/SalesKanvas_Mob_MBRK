@@ -89,7 +89,6 @@ private fun VisitDetailContent(
             visit.note?.let { LabeledRow("Catatan", it) }
         }
 
-        // BATAL terkunci di BE (VisitService menolak), jadi tombol disembunyikan.
         if (status != VisitStatusUi.CANCELLED) {
             StatusActions(current = status, onChangeStatus = onChangeStatus)
         }
@@ -116,7 +115,9 @@ private fun StatusActions(current: String, onChangeStatus: (String) -> Unit) {
 
     target?.let { status ->
         val cancel = status == VisitStatusUi.CANCELLED
-        ConfirmDialog(
+        // Menggunakan AppConfirmDialog
+        AppConfirmDialog(
+            isVisible = true,
             title = "Ubah status ke ${VisitStatusUi.status(status).text}?",
             message = if (cancel)
                 "Kunjungan yang dibatalkan tidak bisa diubah lagi. Dikirim otomatis saat ada sinyal."
@@ -124,7 +125,7 @@ private fun StatusActions(current: String, onChangeStatus: (String) -> Unit) {
             confirmText = "Ubah",
             onConfirm = { onChangeStatus(status) },
             onDismiss = { target = null },
-            destructive = cancel,
+            isDestructive = cancel,
         )
     }
 }

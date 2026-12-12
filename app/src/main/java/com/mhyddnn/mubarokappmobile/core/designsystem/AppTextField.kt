@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,13 +18,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-/**
- * Field teks: label, placeholder, error message, dan dukungan single-line.
- * [errorText] non-null akan menandai field merah + menampilkan pesan di bawahnya.
- * Saat [isPassword] true, teks disembunyikan dan muncul ikon mata untuk toggle tampil/sembunyi.
- */
 @Composable
 fun AppTextField(
     value: String,
@@ -58,8 +51,8 @@ fun AppTextField(
                         .clickable { passwordVisible = !passwordVisible }
                         .padding(4.dp),
                 ) {
-                    AppIcon(
-                        imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    AppLucideIcon(
+                        drawableRes = if (passwordVisible) LucideR.drawable.lucide_ic_eye_off else LucideR.drawable.lucide_ic_eye,
                         contentDescription = if (passwordVisible) "Sembunyikan kata sandi" else "Tampilkan kata sandi",
                         modifier = Modifier.size(20.dp),
                         tint = colors.onSurfaceVariant,

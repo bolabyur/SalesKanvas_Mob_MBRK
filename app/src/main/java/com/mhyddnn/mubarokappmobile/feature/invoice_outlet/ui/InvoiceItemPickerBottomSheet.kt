@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import com.composables.icons.lucide.R as LucideR
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,15 +81,25 @@ fun InvoiceItemPickerBottomSheet(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     AppText("Jumlah", style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
                     Row(
-                        modifier = Modifier.background(AppTheme.colors.surface, RoundedCornerShape(8.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(8.dp)),
+                        modifier = Modifier
+                            .background(AppTheme.colors.surface, RoundedCornerShape(8.dp))
+                            .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(8.dp)),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AppIconButton(onClick = { if (qty > 1) qty-- }, modifier = Modifier.size(36.dp)) {
-                            AppStitchIcon(Icons.Default.Remove, contentDescription = "Kurangi")
+                            AppLucideIcon(
+                                drawableRes = LucideR.drawable.lucide_ic_minus,
+                                contentDescription = "Kurangi",
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                         AppText(qty.toString(), modifier = Modifier.padding(horizontal = 12.dp), style = AppTheme.typography.labelLarge)
                         AppIconButton(onClick = { qty++ }, modifier = Modifier.size(36.dp)) {
-                            AppStitchIcon(Icons.Default.Add, contentDescription = "Tambah")
+                            AppLucideIcon(
+                                drawableRes = LucideR.drawable.lucide_ic_plus,
+                                contentDescription = "Tambah",
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }

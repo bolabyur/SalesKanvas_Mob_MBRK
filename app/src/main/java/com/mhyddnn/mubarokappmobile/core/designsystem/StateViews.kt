@@ -1,82 +1,67 @@
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-/** Indikator loading di tengah layar. */
 @Composable
 fun LoadingView(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AppSpinner(color = AppTheme.colors.primary, modifier = Modifier.size(36.dp), strokeWidth = 3.dp)
-    }
-}
-
-/** Tampilan daftar kosong. */
-@Composable
-fun EmptyView(
-    message: String = "Belum ada data",
-    modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Inbox,
-) {
-    MessageState(icon = icon, message = message, modifier = modifier)
-}
-
-/** Tampilan error dengan tombol "Coba lagi" opsional. */
-@Composable
-fun ErrorView(
-    message: String,
-    modifier: Modifier = Modifier,
-    onRetry: (() -> Unit)? = null,
-    icon: ImageVector = Icons.Default.WifiOff,
-) {
-    MessageState(icon = icon, message = message, modifier = modifier) {
-        if (onRetry != null) {
-            AppSecondaryButton(text = "Coba lagi", onClick = onRetry)
-        }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        AppSpinner(color = AppTheme.colors.primary)
     }
 }
 
 @Composable
-private fun MessageState(
-    icon: ImageVector,
-    message: String,
-    modifier: Modifier = Modifier,
-    action: @Composable (() -> Unit)? = null,
-) {
-    val colors = AppTheme.colors
+fun ErrorView(message: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(32.dp),
+        modifier = modifier.padding(16.dp),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        AppIcon(
-            imageVector = icon,
-            contentDescription = null,
+        AppLucideIcon(
+            drawableRes = LucideR.drawable.lucide_ic_triangle_alert,
+            contentDescription = "Error",
+            tint = AppTheme.colors.error,
             modifier = Modifier.size(48.dp),
-            tint = colors.outline,
         )
+        Spacer(Modifier.height(16.dp))
+        AppText("Gagal memuat data", style = AppTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
         AppText(
-            text = message,
+            message,
             style = AppTheme.typography.bodyMedium,
+            color = AppTheme.colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            color = colors.onSurfaceVariant,
         )
-        action?.invoke()
+        Spacer(Modifier.height(16.dp))
+        AppPrimaryButton(text = "Coba lagi", onClick = onRetry)
+    }
+}
+
+@Composable
+fun EmptyView(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AppLucideIcon(
+            drawableRes = LucideR.drawable.lucide_ic_package_open,
+            contentDescription = "Kosong",
+            tint = AppTheme.colors.onSurfaceVariant,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        AppText(
+            message,
+            style = AppTheme.typography.bodyMedium,
+            color = AppTheme.colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }

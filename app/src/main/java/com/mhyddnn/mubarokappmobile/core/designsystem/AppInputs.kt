@@ -1,21 +1,19 @@
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
 @Composable
@@ -33,11 +31,11 @@ fun AppStitchSearchField(
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = rememberVectorPainter(Icons.Default.Search),
+        AppLucideIcon(
+            drawableRes = LucideR.drawable.lucide_ic_search,
             contentDescription = "Cari",
-            modifier = Modifier.size(20.dp),
-            colorFilter = ColorFilter.tint(AppTheme.colors.onSurfaceVariant)
+            tint = AppTheme.colors.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(8.dp))
         BasicTextField(
@@ -53,6 +51,16 @@ fun AppStitchSearchField(
                 innerTextField()
             }
         )
+        if (value.isNotEmpty()) {
+            AppIconButton(onClick = { onValueChange("") }, modifier = Modifier.size(24.dp)) {
+                AppLucideIcon(
+                    drawableRes = LucideR.drawable.lucide_ic_x,
+                    contentDescription = "Hapus",
+                    tint = AppTheme.colors.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
     }
 }
 

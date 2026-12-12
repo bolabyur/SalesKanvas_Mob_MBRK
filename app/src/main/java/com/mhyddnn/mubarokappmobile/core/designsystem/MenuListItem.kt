@@ -1,5 +1,6 @@
 package com.mhyddnn.mubarokappmobile.core.designsystem
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,28 +9,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.composeunstyled.UnstyledButton
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
 private val CardPadding = PaddingValues(14.dp)
 
-/**
- * Baris menu serbaguna: ikon (dalam wadah berwarna) + judul + subtitle opsional + chevron.
- * Cocok untuk daftar aksi/pengaturan (mis. di Profil). Dapat dinonaktifkan ([enabled]).
- */
 @Composable
 fun MenuListItem(
     title: String,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
+    @DrawableRes leadingIconRes: Int? = null,
     subtitle: String? = null,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
@@ -48,14 +43,14 @@ fun MenuListItem(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leadingIcon != null) {
+        if (leadingIconRes != null) {
             Box(
                 modifier = Modifier
                     .surface(color = colors.primaryContainer, shape = RoundedCornerShape(12.dp))
                     .padding(8.dp),
             ) {
-                AppIcon(
-                    imageVector = leadingIcon,
+                AppLucideIcon(
+                    drawableRes = leadingIconRes,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                     tint = colors.onPrimaryContainer,
@@ -80,10 +75,11 @@ fun MenuListItem(
             }
         }
         if (onClick != null) {
-            AppIcon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            AppLucideIcon(
+                drawableRes = LucideR.drawable.lucide_ic_chevron_right,
                 contentDescription = null,
                 tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
         }
     }

@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.common.Formatters
 import com.mhyddnn.mubarokappmobile.core.designsystem.*
 import com.mhyddnn.mubarokappmobile.feature.visit.domain.PendingVisit
@@ -35,12 +34,12 @@ fun VisitListScreen(
         title = "Kunjungan",
         onBack = onBack,
         actions = {
-            // ponytail: belum dicek session.has("visit:write"); tambahkan saat fitur permission ada.
             AppIconButton(onClick = onAddClick) {
-                AppIcon(
-                    Icons.Default.Add,
+                AppLucideIcon(
+                    drawableRes = LucideR.drawable.lucide_ic_plus,
                     contentDescription = "Tambah kunjungan",
                     tint = AppTheme.colors.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         },
@@ -49,7 +48,7 @@ fun VisitListScreen(
             .fillMaxSize()
             .background(AppTheme.colors.background)
         when {
-            state.isLoading -> LoadingView(contentModifier)
+            state.isLoading -> AppSkeletonList(modifier = contentModifier, count = 5)
             state.errorMessage != null && state.visits.isEmpty() && state.pendingVisits.isEmpty() ->
                 ErrorView(state.errorMessage!!, contentModifier, onRetry = viewModel::load)
             state.visits.isEmpty() && state.pendingVisits.isEmpty() ->
@@ -160,18 +159,18 @@ private fun PendingVisitCard(
     }
 
     if (confirmDiscard) {
-        ConfirmDialog(
+        AppConfirmDialog(
+            isVisible = true,
             title = "Hapus kunjungan ini?",
             message = "Kunjungan belum pernah tercatat di server dan akan hilang permanen dari HP.",
             confirmText = "Hapus",
+            isDestructive = true,
             onConfirm = { onDiscard(visit.id) },
-            onDismiss = { confirmDiscard = false },
-            destructive = true,
+            onDismiss = { confirmDiscard = false }
         )
     }
 }
 
-/** Contoh data untuk preview (dipakai juga oleh preview detail). */
 internal val previewVisit = Visit(
     id = 1,
     storeName = "Toko Berkah",

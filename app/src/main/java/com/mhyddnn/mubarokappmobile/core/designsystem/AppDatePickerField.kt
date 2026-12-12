@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.composeunstyled.DialogProperties
 import com.composeunstyled.UnstyledDialog
 import com.composeunstyled.UnstyledDialogPanel
@@ -40,15 +38,9 @@ import java.util.Locale
 private val Weekdays = listOf("Mg", "Sn", "Sl", "Rb", "Km", "Jm", "Sb")
 private val IdLocale = Locale("in", "ID")
 
-/**
- * Field tanggal yang membuka kalender custom (grid bulan) dibungkus dialog Compose Unstyled.
- * Nilai keluar/masuk berupa string `YYYY-MM-DD`. Ditampilkan ke
- * user sebagai "dd MMM yyyy".
- */
 @Composable
 fun AppDatePickerField(
     label: String,
-    /** Tanggal terpilih dalam format `YYYY-MM-DD`, atau null bila belum dipilih. */
     value: String?,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -64,7 +56,12 @@ fun AppDatePickerField(
             errorText = errorText,
             enabled = enabled,
             trailingIcon = {
-                AppIcon(imageVector = Icons.Default.DateRange, contentDescription = "Pilih tanggal", tint = colors.onSurfaceVariant)
+                AppLucideIcon(
+                    drawableRes = LucideR.drawable.lucide_ic_calendar,
+                    contentDescription = "Pilih tanggal",
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
             },
         ) {
             AppText(
@@ -157,12 +154,12 @@ private fun MonthHeader(displayedMonth: YearMonth, onPrevious: () -> Unit, onNex
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         AppIconButton(onClick = onPrevious) {
-            AppIcon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Bulan sebelumnya")
+            AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_chevron_left, contentDescription = "Bulan sebelumnya", modifier = Modifier.size(24.dp))
         }
         val monthName = displayedMonth.month.getDisplayName(TextStyle.FULL, IdLocale)
         AppText(text = "$monthName ${displayedMonth.year}", style = AppTheme.typography.titleMedium)
         AppIconButton(onClick = onNext) {
-            AppIcon(imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Bulan berikutnya")
+            AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_chevron_right, contentDescription = "Bulan berikutnya", modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -170,7 +167,6 @@ private fun MonthHeader(displayedMonth: YearMonth, onPrevious: () -> Unit, onNex
 @Composable
 private fun MonthGrid(displayedMonth: YearMonth, selectedDate: LocalDate, onSelect: (LocalDate) -> Unit) {
     val daysInMonth = displayedMonth.lengthOfMonth()
-    // Grid mulai dari Minggu: DayOfWeek ISO (Senin=1..Minggu=7) → offset Minggu=0..Sabtu=6.
     val startOffset = displayedMonth.atDay(1).dayOfWeek.value % 7
     val totalCells = startOffset + daysInMonth
     val rows = (totalCells + 6) / 7

@@ -8,10 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,10 +20,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppDatePickerField
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppDropdown
-import com.mhyddnn.mubarokappmobile.core.designsystem.AppIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppIconButton
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppLucideIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppPrimaryButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppScaffold
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextButton
@@ -41,12 +41,8 @@ import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanOption
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.mhyddnn.mubarokappmobile.ui.theme.MubarokAppTheme
 
-/** Posisi personil */
 private val Positions = listOf("Sopir", "Sales", "Helper")
 
-/**
- * Form tambah plan. [onCreated] (id plan dari server) dan [onQueued] (tersimpan di antrean).
- */
 @Composable
 fun PlanFormScreen(
     onCreated: (Int) -> Unit,
@@ -242,7 +238,6 @@ private fun PlanFormContent(
     }
 }
 
-/** Kartu berisi baris dinamis (tambah/hapus). */
 @Composable
 private fun <T> RowsSection(
     title: String,
@@ -260,7 +255,7 @@ private fun <T> RowsSection(
                         rowContent(i, row)
                     }
                     AppIconButton(onClick = { onRemove(i) }) {
-                        AppIcon(Icons.Default.Delete, contentDescription = "Hapus", tint = AppTheme.colors.error)
+                        AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_trash_2, contentDescription = "Hapus", tint = AppTheme.colors.error, modifier = Modifier.size(24.dp))
                     }
                 }
             }
@@ -270,7 +265,6 @@ private fun <T> RowsSection(
 }
 
 private fun <T> List<T>.with(index: Int, item: T): List<T> = toMutableList().also { it[index] = item }
-
 private fun <T> List<T>.without(index: Int): List<T> = filterIndexed { i, _ -> i != index }
 
 @Preview(name = "Terang", heightDp = 1100)

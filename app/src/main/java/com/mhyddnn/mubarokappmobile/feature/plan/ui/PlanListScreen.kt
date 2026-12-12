@@ -10,11 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,17 +25,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.common.Formatters
-import com.mhyddnn.mubarokappmobile.core.designsystem.AppIcon
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppConfirmDialog
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppIconButton
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppLucideIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppScaffold
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppSkeletonList
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppSpinner
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextButton
-import com.mhyddnn.mubarokappmobile.core.designsystem.ConfirmDialog
 import com.mhyddnn.mubarokappmobile.core.designsystem.EmptyView
 import com.mhyddnn.mubarokappmobile.core.designsystem.ErrorView
 import com.mhyddnn.mubarokappmobile.core.designsystem.ListItemCard
-import com.mhyddnn.mubarokappmobile.core.designsystem.LoadingView
 import com.mhyddnn.mubarokappmobile.core.designsystem.NoticeBanner
 import com.mhyddnn.mubarokappmobile.core.designsystem.PaginationEffect
 import com.mhyddnn.mubarokappmobile.core.designsystem.RefreshableBox
@@ -49,10 +49,6 @@ import com.mhyddnn.mubarokappmobile.feature.plan.domain.displayStatus
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.mhyddnn.mubarokappmobile.ui.theme.MubarokAppTheme
 
-/**
- * Daftar plan: plan buatan HP yang belum terkirim di atas, lalu plan dari server (atau cache HP
- * saat offline) dengan pull-to-refresh & infinite scroll. Tombol + membuka form tambah plan.
- */
 @Composable
 fun PlanListScreen(
     onPlanClick: (Int) -> Unit,
@@ -67,7 +63,12 @@ fun PlanListScreen(
         onBack = onBack,
         actions = {
             AppIconButton(onClick = onAddClick) {
-                AppIcon(Icons.Default.Add, contentDescription = "Tambah plan", tint = AppTheme.colors.onPrimaryContainer)
+                AppLucideIcon(
+                    drawableRes = LucideR.drawable.lucide_ic_plus,
+                    contentDescription = "Tambah plan",
+                    tint = AppTheme.colors.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         },
     ) {
@@ -75,7 +76,7 @@ fun PlanListScreen(
             .fillMaxSize()
             .background(AppTheme.colors.background)
         when {
-            state.isLoading -> LoadingView(contentModifier)
+            state.isLoading -> AppSkeletonList(modifier = contentModifier, count = 5)
             state.errorMessage != null && state.plans.isEmpty() && state.pendingPlans.isEmpty() -> ErrorView(
                 message = state.errorMessage!!,
                 modifier = contentModifier,
@@ -162,8 +163,6 @@ private fun PlanList(
     }
 }
 
-/** Plan buatan HP yang belum diterima server: menunggu sinyal, atau ditolak + aksi kirim ulang/hapus. */
-// ponytail: belum bisa dibuka/diedit — item ditolak dibuang lalu diisi ulang lewat form.
 @Composable
 private fun PendingPlanCard(
     plan: PendingPlan,
@@ -196,13 +195,14 @@ private fun PendingPlanCard(
     }
 
     if (confirmDiscard) {
-        ConfirmDialog(
+        AppConfirmDialog(
+            isVisible = true,
             title = "Hapus plan ini?",
             message = "Plan belum pernah tercatat di server dan akan hilang permanen dari HP.",
             confirmText = "Hapus",
+            isDestructive = true,
             onConfirm = { onDiscard(plan.id) },
-            onDismiss = { confirmDiscard = false },
-            destructive = true,
+            onDismiss = { confirmDiscard = false }
         )
     }
 }

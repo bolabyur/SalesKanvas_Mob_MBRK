@@ -15,12 +15,15 @@ import com.mhyddnn.mubarokappmobile.feature.visit.visitGraph
 @Composable
 fun AppNavHost(
     startDestination: Any,
+    isDarkTheme: Boolean,
     navController: NavHostController = rememberNavController(),
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
         composable<Routes.Login> {
             LoginScreen(onLoggedIn = {
-                if (navController.previousBackStackEntry != null) navController.popBackStack()
+                navController.navigate(Routes.Home) {
+                    popUpTo<Routes.Login> { inclusive = true }
+                }
             })
         }
         composable<Routes.Home> {
@@ -28,13 +31,19 @@ fun AppNavHost(
                 onMenuClick = { route -> navController.navigate(route) },
                 onOpenProfile = { navController.navigate(Routes.Profile) },
                 onRelogin = { navController.navigate(Routes.Login) },
+                onBottomNavClick = { route -> navController.navigate(route) },
+                currentRoute = Routes.Home
+            )
+        }
+        composable<Routes.Profile> {
+            ProfileScreen(
+                onBottomNavClick = { route -> navController.navigate(route) },
+                currentRoute = Routes.Profile,
+                isDarkTheme = isDarkTheme
             )
         }
         salesCanvasGraph(navController)
         visitGraph(navController)
         invoiceOutletGraph(navController)
-        composable<Routes.Profile> {
-            ProfileScreen(onBack = { navController.popBackStack() })
-        }
     }
 }

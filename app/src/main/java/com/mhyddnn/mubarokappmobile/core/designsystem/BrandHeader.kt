@@ -8,23 +8,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-/**
- * Header brand melengkung (maroon) yang menembus status bar — dipakai sebagai "top bar" kaya
- * Menyediakan baris atas (back opsional + judul opsional
- * + [actions]) lalu slot [content] (mis. sapaan / identitas). Bagian bawah diberi ruang ekstra
- * agar konten berikutnya bisa "mengambang" menimpa header (pakai offset negatif di pemanggil).
- */
 @Composable
 fun BrandHeader(
     modifier: Modifier = Modifier,
@@ -34,7 +28,6 @@ fun BrandHeader(
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = AppTheme.colors
-    // Ikon status bar mengikuti terang/gelapnya warna header (primary).
     ApplyStatusBarIcons(darkIcons = colors.primary.luminance() > 0.5f)
 
     Column(
@@ -50,10 +43,11 @@ fun BrandHeader(
         ) {
             if (onBack != null) {
                 AppIconButton(onClick = onBack) {
-                    AppIcon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    AppLucideIcon(
+                        drawableRes = LucideR.drawable.lucide_ic_arrow_left,
                         contentDescription = "Kembali",
                         tint = colors.onPrimary,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }

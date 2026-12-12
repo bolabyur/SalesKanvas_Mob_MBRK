@@ -23,7 +23,7 @@ fun InvoiceFilterBottomSheet(
     onDismiss: () -> Unit,
     onApply: (outlet: String, tipePembayaran: String, tanggal: String) -> Unit
 ) {
-    var selectedOutlet by remember { mutableStateOf(SEMUA_OUTLET) } // Menggunakan konstanta
+    var selectedOutlet by remember { mutableStateOf(SEMUA_OUTLET) }
     var startDate by remember { mutableStateOf("2026-12-01") }
     var endDate by remember { mutableStateOf("2026-12-03") }
     var paymentType by remember { mutableStateOf("Semua") }
@@ -35,8 +35,10 @@ fun InvoiceFilterBottomSheet(
         Spacer(Modifier.height(16.dp))
 
         // OUTLET DROPDOWN (DATA ASLI)
-        val outletNames = listOf(SEMUA_OUTLET) + availableOutlets.map { it.namaToko ?: "Outlet ${it.id}" } // Menggunakan konstanta
-        AppStitchDropdown(
+        val outletNames = listOf(SEMUA_OUTLET) + availableOutlets.map { it.namaToko ?: "Outlet ${it.id}" }
+
+        // Menggunakan AppDropdown yang baru
+        AppDropdown(
             label = "Outlet",
             items = outletNames,
             selected = selectedOutlet,
@@ -108,7 +110,7 @@ fun InvoiceFilterBottomSheet(
             AppSecondaryButton(
                 text = "Reset",
                 onClick = {
-                    selectedOutlet = SEMUA_OUTLET // Menggunakan konstanta
+                    selectedOutlet = SEMUA_OUTLET
                     paymentType = "Semua"
                 },
                 modifier = Modifier.weight(1f)

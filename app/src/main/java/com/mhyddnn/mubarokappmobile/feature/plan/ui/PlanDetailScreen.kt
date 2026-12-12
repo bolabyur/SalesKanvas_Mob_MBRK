@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mhyddnn.mubarokappmobile.core.common.Formatters
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppConfirmDialog
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppScaffold
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppSecondaryButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextButton
-import com.mhyddnn.mubarokappmobile.core.designsystem.ConfirmDialog
 import com.mhyddnn.mubarokappmobile.core.designsystem.ErrorView
 import com.mhyddnn.mubarokappmobile.core.designsystem.LabeledRow
 import com.mhyddnn.mubarokappmobile.core.designsystem.LoadingView
@@ -43,9 +43,6 @@ import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.mhyddnn.mubarokappmobile.ui.theme.MubarokAppTheme
 import java.math.BigDecimal
 
-/**
- * Detail plan + ubah status
- */
 @Composable
 fun PlanDetailScreen(
     onBack: () -> Unit,
@@ -126,7 +123,6 @@ private fun PlanDetailContent(
         SectionCard(title = "Produk") {
             if (plan.products.isEmpty()) LabeledRow("Produk", dash)
             plan.products.forEach {
-                // qty Double dari BE (Decimal) → "10" bukan "10.0", "2.5" tetap.
                 LabeledRow(listOfNotNull(it.code, it.name).joinToString(" · "), BigDecimal.valueOf(it.qty).stripTrailingZeros().toPlainString())
             }
         }
@@ -139,18 +135,12 @@ private fun PlanDetailContent(
             }
         }
 
-        // BATAL terkunci di BE: tidak bisa diubah lagi.
         if (status != PlanStatus.CANCELLED) {
             StatusActions(current = status, onChangeStatus = onChangeStatus)
         }
     }
 }
 
-/**
- * Tombol ke setiap status selain [current] (BE tidak membatasi urutan transisi), dengan konfirmasi.
- * Hanya mengantrekan perubahan; pengiriman oleh SyncWorker.
- */
-// belum ada permission `plan:write` | sementara tidak perlu dulu".
 @Composable
 private fun StatusActions(current: String, onChangeStatus: (String) -> Unit) {
     var target by remember { mutableStateOf<String?>(null) }
@@ -169,14 +159,16 @@ private fun StatusActions(current: String, onChangeStatus: (String) -> Unit) {
 
     target?.let { status ->
         val cancel = status == PlanStatus.CANCELLED
-        ConfirmDialog(
+        // Menggunakan AppConfirmDialog
+        AppConfirmDialog(
+            isVisible = true,
             title = "Ubah status ke ${PlanStatusUi.status(status).text}?",
             message = if (cancel) "Plan yang dibatalkan tidak bisa diubah lagi. Dikirim otomatis saat ada sinyal."
             else "Dikirim otomatis saat ada sinyal.",
             confirmText = "Ubah",
             onConfirm = { onChangeStatus(status) },
             onDismiss = { target = null },
-            destructive = cancel,
+            isDestructive = cancel,
         )
     }
 }
@@ -202,7 +194,6 @@ private fun PendingStatusBanner(
     }
 }
 
-/** Contoh data untuk preview layar plan. */
 internal val previewPlan = Plan(
     id = 1,
     invoice = "PLN-0001",

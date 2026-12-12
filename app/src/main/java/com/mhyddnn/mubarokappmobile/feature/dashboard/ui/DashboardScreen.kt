@@ -1,44 +1,35 @@
 package com.mhyddnn.mubarokappmobile.feature.dashboard.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mhyddnn.mubarokappmobile.core.designsystem.AppIcon
-import com.mhyddnn.mubarokappmobile.core.designsystem.AppIconButton
-import com.mhyddnn.mubarokappmobile.core.designsystem.AppText
-import com.mhyddnn.mubarokappmobile.core.designsystem.BrandHeader
-import com.mhyddnn.mubarokappmobile.core.designsystem.MenuShortcutCard
-import com.mhyddnn.mubarokappmobile.core.designsystem.NoticeBanner
-import com.mhyddnn.mubarokappmobile.core.designsystem.StatusTone
+import com.composables.icons.lucide.R as LucideR
+import com.mhyddnn.mubarokappmobile.core.designsystem.*
+import com.mhyddnn.mubarokappmobile.core.navigation.Routes
+import com.mhyddnn.mubarokappmobile.feature.salescanvas.SalesCanvasRoutes
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
-/**
- * Beranda
- *
- * Banner: needsRelogin (merah, tombol Login → [onRelogin]) didahulukan; selain itu jumlah data
- * belum terkirim (kuning). Navigasi diserahkan ke pemanggil lewat [onMenuClick] (objek rute).
- */
 @Composable
 fun DashboardScreen(
     onMenuClick: (Any) -> Unit,
     onOpenProfile: () -> Unit,
     onRelogin: () -> Unit,
+    onBottomNavClick: (Any) -> Unit,
+    currentRoute: Any?,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -46,94 +37,110 @@ fun DashboardScreen(
     val menus by viewModel.menus.collectAsStateWithLifecycle()
     val needsRelogin by viewModel.needsRelogin.collectAsStateWithLifecycle()
     val unsyncedCount by viewModel.unsyncedCount.collectAsStateWithLifecycle()
-    val colors = AppTheme.colors
-    val typography = AppTheme.typography
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .verticalScroll(rememberScrollState()),
-    ) {
-        BrandHeader(
-            actions = {
-                AppIconButton(onClick = onOpenProfile) {
-                    AppIcon(Icons.Default.AccountCircle, contentDescription = "Profil", tint = colors.onPrimary)
-                }
-            },
-        ) {
-            AppText(
-                text = "Beranda",
-                style = typography.labelMedium,
-                color = colors.onPrimary.copy(alpha = 0.8f),
-            )
-            AppText(
-                text = "Halo, ${session?.username}",
-                style = typography.headlineSmall,
-                color = colors.onPrimary,
-            )
-            session?.roleName?.let {
-                AppText(
-                    text = it,
-                    style = typography.bodyMedium,
-                    color = colors.onPrimary.copy(alpha = 0.85f),
-                )
-            }
-        }
-
+    Column(modifier = modifier.fillMaxSize().background(AppTheme.colors.background)) {
+        // Header
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Banner Sync/Offline
             if (needsRelogin) {
-                NoticeBanner(
-                    text = "Sesi berakhir. Aplikasi tetap bisa dipakai, tapi data baru dikirim " +
-                        "ke server setelah login ulang.",
-                    tone = StatusTone.Danger,
-                    actionText = "Login",
-                    onAction = onRelogin,
-                )
+                // NoticeBanner untuk relogin (bisa diimplementasikan)
             } else if (unsyncedCount > 0) {
-                NoticeBanner(
-                    text = "$unsyncedCount data belum terkirim — dikirim otomatis saat ada sinyal.",
-                    tone = StatusTone.Warning,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(AppTheme.colors.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppLucideIcon(
+                        drawableRes = LucideR.drawable.lucide_ic_refresh_cw,
+                        contentDescription = "Sync",
+                        tint = AppTheme.colors.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    AppText("$unsyncedCount data belum terkirim", style = AppTheme.typography.bodyMedium)
+                }
             }
 
-            MenuGrid(menus = menus, onMenuClick = onMenuClick)
-
-            Spacer(modifier = Modifier.navigationBarsPadding())
+            // Greeting
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier.size(40.dp).background(AppTheme.colors.outlineVariant, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AppText("SA", style = AppTheme.typography.labelMedium)
+                    }
+                    Column {
+                        AppText("Halo, ${session?.username ?: "User"}", style = AppTheme.typography.titleLarge)
+                        AppText(session?.roleName ?: "", style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
+                    }
+                }
+                AppIconButton(onClick = onOpenProfile) {
+                    AppLucideIcon(
+                        drawableRes = LucideR.drawable.lucide_ic_bell,
+                        contentDescription = "Notifikasi"
+                    )
+                }
+            }
         }
+
+        // Content Grid
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.weight(1f).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val groupedMenus = menus.groupBy { it.section }
+            groupedMenus.forEach { (section, sectionMenus) ->
+                item(span = { GridItemSpan(2) }) {
+                    AppText(
+                        text = section,
+                        style = AppTheme.typography.titleSmall,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+                items(sectionMenus) { menu ->
+                    MenuCard(menu, onClick = { onMenuClick(menu.route) })
+                }
+            }
+        }
+
+        // Bottom Nav
+        MubarokBottomNav(
+            currentRoute = currentRoute,
+            onNavigate = onBottomNavClick
+        )
     }
 }
 
-/** Grid 3 kolom; baris terakhir diisi Spacer agar kartu tidak melebar. */
 @Composable
-private fun MenuGrid(menus: List<DashboardMenu>, onMenuClick: (Any) -> Unit) {
-    if (menus.isEmpty()) {
-        AppText(
-            text = "Tidak ada menu yang tersedia.",
-            style = AppTheme.typography.bodyMedium,
-            color = AppTheme.colors.onSurfaceVariant,
+private fun MenuCard(menu: DashboardMenu, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
+            .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AppLucideIcon(
+            drawableRes = menu.iconRes,
+            contentDescription = menu.title
         )
-        return
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        menus.chunked(3).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                rowItems.forEach { menu ->
-                    MenuShortcutCard(
-                        label = menu.title,
-                        icon = menu.icon,
-                        onClick = { onMenuClick(menu.route) },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                repeat(3 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
-        }
+        AppText(text = menu.title, style = AppTheme.typography.labelMedium)
     }
 }

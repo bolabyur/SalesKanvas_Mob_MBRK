@@ -7,9 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +15,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.common.Formatters
 import com.mhyddnn.mubarokappmobile.core.designsystem.*
 import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.data.InvoiceOutletDto
@@ -87,13 +85,11 @@ private fun InvoiceDetailContent(
             InfoCard(invoice = invoice)
             ItemCard(invoice = invoice)
 
-            // KARTU PIUTANG (HANYA UNTUK KREDIT)
             if (invoice.tipePembayaran == "Kredit" && invoice.kartuPiutangOutlet != null) {
                 PiutangCard(invoice = invoice)
             }
         }
 
-        // TOMBOL BATAL (HANYA JIKA PUNYA IZIN & STATUS DRAFT)
         if (canCancel && canUpdate) {
             Spacer(Modifier.height(16.dp))
             AppSecondaryButton(
@@ -124,7 +120,7 @@ private fun ErrorBanner(message: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AppStitchIcon(Icons.Default.Warning, contentDescription = "Error", tint = AppTheme.colors.error, modifier = Modifier.size(16.dp))
+        AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_triangle_alert, contentDescription = "Error", tint = AppTheme.colors.error, modifier = Modifier.size(16.dp))
         AppText(text = message, color = AppTheme.colors.error, style = AppTheme.typography.bodyMedium)
     }
 }
@@ -136,7 +132,7 @@ private fun CancelledBanner() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        AppStitchIcon(Icons.Default.Block, contentDescription = "Batal", tint = AppTheme.colors.error, modifier = Modifier.size(16.dp))
+        AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_ban, contentDescription = "Batal", tint = AppTheme.colors.error, modifier = Modifier.size(16.dp))
         AppText(text = "Invoice ini telah dibatalkan.", color = AppTheme.colors.error, style = AppTheme.typography.bodyMedium)
     }
 }
@@ -154,7 +150,11 @@ private fun HeaderCard(invoice: InvoiceOutletDto, isBatal: Boolean) {
                     color = if (isBatal) AppTheme.colors.onSurfaceVariant else AppTheme.colors.onSurface
                 )
             )
-            if (isBatal) AppBadge(text = "Batal", isDanger = true) else AppBadge(text = invoice.status ?: "DRAFT", isOutline = true)
+            if (isBatal) {
+                StatusChip(text = "Batal", tone = StatusTone.Danger)
+            } else {
+                StatusChip(text = invoice.status ?: "DRAFT", tone = StatusTone.Neutral)
+            }
         }
         Spacer(Modifier.height(4.dp))
         AppText(Formatters.displayIsoDate(invoice.tglInvoice?.take(10) ?: ""), style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
