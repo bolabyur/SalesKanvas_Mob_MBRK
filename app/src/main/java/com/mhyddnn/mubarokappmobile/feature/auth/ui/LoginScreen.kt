@@ -22,10 +22,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.BuildConfig
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppHaptic
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppLucideIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppPrimaryButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppText
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextField
+import com.mhyddnn.mubarokappmobile.core.designsystem.HapticPattern
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.composeunstyled.UnstyledButton
 
@@ -37,6 +39,10 @@ fun LoginScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showServerDialog by remember { mutableStateOf(false) }
+
+    // Haptic Feedback
+    AppHaptic(trigger = state.loggedIn, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.generalError, pattern = HapticPattern.Error)
 
     LaunchedEffect(state.loggedIn) {
         if (state.loggedIn) onLoggedIn()
