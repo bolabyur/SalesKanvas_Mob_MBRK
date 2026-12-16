@@ -30,6 +30,11 @@ fun InvoiceOutletFormScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    // Haptic Feedback
+    AppHaptic(trigger = state.createdId, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.queued, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.errorMessage, pattern = HapticPattern.Error)
+
     LaunchedEffect(state.createdId) {
         state.createdId?.let { id ->
             Toast.makeText(context, "Invoice berhasil dibuat!", Toast.LENGTH_SHORT).show()
@@ -125,7 +130,6 @@ private fun InvoiceFormContent(
             }
         }
 
-        // Menggunakan AppDropdown (BottomSheet) alih-alih AppStitchDropdown (Popup)
         AppDropdown(
             label = "Plan kanvas *",
             items = state.plans,
@@ -206,16 +210,9 @@ private fun InvoiceFormContent(
             AppText(Formatters.rupiah(state.totalEstimasi.toLong()), style = AppTheme.typography.titleMedium)
         }
 
-        var hapticTrigger by remember { mutableIntStateOf(0) }
-
-        // Panggil efek haptic di luar tombol (biasanya di root Composable)
-        AppHaptic(trigger = hapticTrigger, pattern = HapticPattern.Success)
         AppPrimaryButton(
             text = "Simpan invoice",
-            onClick = {
-                hapticTrigger++ // Memicu getaran sukses
-                viewModel.submit()
-            },
+            onClick = viewModel::submit,
             loading = state.isSaving,
             modifier = Modifier.fillMaxWidth()
         )
