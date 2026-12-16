@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppDatePickerField
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppDropdown
+import com.mhyddnn.mubarokappmobile.core.designsystem.AppHaptic
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppIconButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppLucideIcon
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppPrimaryButton
@@ -30,6 +31,7 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.AppScaffold
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextField
 import com.mhyddnn.mubarokappmobile.core.designsystem.ErrorView
+import com.mhyddnn.mubarokappmobile.core.designsystem.HapticPattern
 import com.mhyddnn.mubarokappmobile.core.designsystem.LoadingView
 import com.mhyddnn.mubarokappmobile.core.designsystem.MoneyInputField
 import com.mhyddnn.mubarokappmobile.core.designsystem.NoticeBanner
@@ -51,6 +53,11 @@ fun PlanFormScreen(
     viewModel: PlanFormViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Haptic Feedback
+    AppHaptic(trigger = state.createdPlanId, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.queued, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.errorMessage, pattern = HapticPattern.Error)
 
     LaunchedEffect(state.createdPlanId) { state.createdPlanId?.let(onCreated) }
     LaunchedEffect(state.queued) { if (state.queued) onQueued() }
