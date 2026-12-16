@@ -19,7 +19,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.composables.icons.lucide.R as LucideR
 import com.mhyddnn.mubarokappmobile.core.designsystem.*
-import com.mhyddnn.mubarokappmobile.core.navigation.Routes
 import com.mhyddnn.mubarokappmobile.feature.salescanvas.SalesCanvasRoutes
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 
@@ -38,6 +37,36 @@ fun DashboardScreen(
     val needsRelogin by viewModel.needsRelogin.collectAsStateWithLifecycle()
     val unsyncedCount by viewModel.unsyncedCount.collectAsStateWithLifecycle()
 
+    if (session == null) {
+        // Skeleton Loading State
+        Column(modifier = modifier.fillMaxSize().background(AppTheme.colors.background)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.size(40.dp).background(AppTheme.colors.outlineVariant, CircleShape))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(modifier = Modifier.width(120.dp).height(20.dp).background(AppTheme.colors.outlineVariant, RoundedCornerShape(4.dp)))
+                        Box(modifier = Modifier.width(80.dp).height(16.dp).background(AppTheme.colors.outlineVariant, RoundedCornerShape(4.dp)))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                AppSkeletonList(count = 6)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            MubarokBottomNav(
+                currentRoute = currentRoute,
+                onNavigate = onBottomNavClick
+            )
+        }
+        return
+    }
+
+    // Loaded State
     Column(modifier = modifier.fillMaxSize().background(AppTheme.colors.background)) {
         // Header
         Column(
@@ -47,9 +76,8 @@ fun DashboardScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Banner Sync/Offline
             if (needsRelogin) {
-                // NoticeBanner untuk relogin (bisa diimplementasikan)
+                // NoticeBanner relogin
             } else if (unsyncedCount > 0) {
                 Row(
                     modifier = Modifier
@@ -69,7 +97,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Greeting
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
