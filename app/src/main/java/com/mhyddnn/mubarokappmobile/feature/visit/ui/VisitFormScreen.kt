@@ -26,6 +26,11 @@ fun VisitFormScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    // Haptic Feedback
+    AppHaptic(trigger = state.createdId, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.queued, pattern = HapticPattern.Success)
+    AppHaptic(trigger = state.errorMessage, pattern = HapticPattern.Error)
+
     LaunchedEffect(state.createdId) { state.createdId?.let(onCreated) }
     LaunchedEffect(state.queued) { if (state.queued) onQueued() }
 
