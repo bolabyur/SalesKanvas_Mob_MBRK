@@ -23,6 +23,7 @@ import com.mhyddnn.mubarokappmobile.core.navigation.Routes
 import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.mhyddnn.mubarokappmobile.ui.theme.MubarokAppTheme
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.compose.jindong.JindongProvider
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -40,23 +41,25 @@ class MainActivity : ComponentActivity() {
             }
 
             MubarokAppTheme(darkTheme = darkTheme) {
-                Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.background)) {
-                    when {
-                        themeMode == null || loggedIn == null -> LoadingView()
-                        loggedIn == true -> Column(modifier = Modifier.fillMaxSize()) {
-                            ConnectivityBanner()
-                            SyncStatusIndicator()
-                            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                                AppNavHost(
-                                    startDestination = Routes.Home,
-                                    isDarkTheme = darkTheme
-                                )
+                JindongProvider { // <-- Wajib untuk AppHaptic
+                    Box(modifier = Modifier.fillMaxSize().background(AppTheme.colors.background)) {
+                        when {
+                            themeMode == null || loggedIn == null -> LoadingView()
+                            loggedIn == true -> Column(modifier = Modifier.fillMaxSize()) {
+                                ConnectivityBanner()
+                                SyncStatusIndicator()
+                                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                                    AppNavHost(
+                                        startDestination = Routes.Home,
+                                        isDarkTheme = darkTheme
+                                    )
+                                }
                             }
+                            else -> AppNavHost(
+                                startDestination = Routes.Login,
+                                isDarkTheme = darkTheme
+                            )
                         }
-                        else -> AppNavHost(
-                            startDestination = Routes.Login,
-                            isDarkTheme = darkTheme
-                        )
                     }
                 }
             }

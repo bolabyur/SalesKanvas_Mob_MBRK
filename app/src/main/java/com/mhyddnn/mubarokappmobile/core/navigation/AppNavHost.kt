@@ -6,12 +6,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.mhyddnn.mubarokappmobile.core.designsystem.AppNavTransitions
+import com.mhyddnn.mubarokappmobile.core.designsystem.EmptyView
 import com.mhyddnn.mubarokappmobile.feature.auth.ui.LoginScreen
 import com.mhyddnn.mubarokappmobile.feature.dashboard.ui.DashboardScreen
 import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.invoiceOutletGraph
 import com.mhyddnn.mubarokappmobile.feature.profile.ui.ProfileScreen
 import com.mhyddnn.mubarokappmobile.feature.salescanvas.salesCanvasGraph
 import com.mhyddnn.mubarokappmobile.feature.visit.visitGraph
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
 
 @Composable
 fun AppNavHost(
@@ -48,6 +51,12 @@ fun AppNavHost(
                 onBottomNavClick = { route -> navController.navigate(route) },
                 currentRoute = Routes.Profile,
                 isDarkTheme = isDarkTheme
+            )
+        }
+        composable<Routes.UnderDevelopment> {
+            EmptyView(
+                message = "Menu dalam pengembangan",
+                modifier = Modifier.fillMaxSize()
             )
         }
         salesCanvasGraph(navController)

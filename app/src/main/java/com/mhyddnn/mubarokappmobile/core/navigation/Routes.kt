@@ -15,4 +15,7 @@ object Routes {
 
     /** Halaman profil/akun. */
     @Serializable data object Profile
+
+    /** Placeholder untuk menu yang belum diimplementasi. */
+    @Serializable data object UnderDevelopment
 }
