@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ fun ConnectivityBanner(modifier: Modifier = Modifier) {
             text = "Tidak ada koneksi internet",
             modifier = modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
                 .background(AppTheme.colors.error)
                 .padding(8.dp),
             style = TextStyle(color = AppTheme.colors.onError),
