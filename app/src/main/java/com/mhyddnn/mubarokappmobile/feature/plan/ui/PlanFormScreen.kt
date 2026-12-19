@@ -102,13 +102,13 @@ private fun PlanFormContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        master.offlineMessage?.let { reason ->
+        state.errorMessage?.let { NoticeBanner(text = it, tone = StatusTone.Danger) }
+        if (master.kasbonTypes.isEmpty()) {
             NoticeBanner(
-                text = "Pilihan dari data tersimpan di HP. Plan dikirim otomatis saat ada sinyal. $reason",
+                text = "Data jenis kasbon belum tersedia dari server. Bagian kasbon material dinonaktifkan.",
                 tone = StatusTone.Warning,
             )
         }
-        state.errorMessage?.let { NoticeBanner(text = it, tone = StatusTone.Danger) }
 
         SectionCard(title = "Data plan") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,34 +205,36 @@ private fun PlanFormContent(
             )
         }
 
-        RowsSection(
-            title = "Kasbon material (opsional)",
-            addText = "Tambah kasbon",
-            rows = state.kasbon,
-            onAdd = { onEdit { it.copy(kasbon = it.kasbon + KasbonRow()) } },
-            onRemove = { i -> onEdit { it.copy(kasbon = it.kasbon.without(i)) } },
-        ) { i, row ->
-            val set: (KasbonRow) -> Unit = { r -> onEdit { it.copy(kasbon = it.kasbon.with(i, r)) } }
-            AppDropdown(
-                label = "Jenis",
-                items = master.kasbonTypes,
-                selected = master.kasbonTypes.find(row.typeId),
-                onSelected = { set(row.copy(typeId = it.id)) },
-                itemLabel = PlanOption::label,
-                errorText = err["salesKanvasKasbonMaterial.$i.kasbon_material_type_id"],
-            )
-            MoneyInputField(
-                label = "Harga",
-                value = row.price,
-                onValueChange = { set(row.copy(price = it)) },
-                errorText = err["salesKanvasKasbonMaterial.$i.price"],
-            )
-            QuantityInputField(
-                label = "Qty",
-                value = row.qty,
-                onValueChange = { set(row.copy(qty = it)) },
-                errorText = err["salesKanvasKasbonMaterial.$i.qty"],
-            )
+        if (master.kasbonTypes.isNotEmpty()) {
+            RowsSection(
+                title = "Kasbon material (opsional)",
+                addText = "Tambah kasbon",
+                rows = state.kasbon,
+                onAdd = { onEdit { it.copy(kasbon = it.kasbon + KasbonRow()) } },
+                onRemove = { i -> onEdit { it.copy(kasbon = it.kasbon.without(i)) } },
+            ) { i, row ->
+                val set: (KasbonRow) -> Unit = { r -> onEdit { it.copy(kasbon = it.kasbon.with(i, r)) } }
+                AppDropdown(
+                    label = "Jenis",
+                    items = master.kasbonTypes,
+                    selected = master.kasbonTypes.find(row.typeId),
+                    onSelected = { set(row.copy(typeId = it.id)) },
+                    itemLabel = PlanOption::label,
+                    errorText = err["salesKanvasKasbonMaterial.$i.kasbon_material_type_id"],
+                )
+                MoneyInputField(
+                    label = "Harga",
+                    value = row.price,
+                    onValueChange = { set(row.copy(price = it)) },
+                    errorText = err["salesKanvasKasbonMaterial.$i.price"],
+                )
+                QuantityInputField(
+                    label = "Qty",
+                    value = row.qty,
+                    onValueChange = { set(row.copy(qty = it)) },
+                    errorText = err["salesKanvasKasbonMaterial.$i.qty"],
+                )
+            }
         }
 
         AppPrimaryButton(

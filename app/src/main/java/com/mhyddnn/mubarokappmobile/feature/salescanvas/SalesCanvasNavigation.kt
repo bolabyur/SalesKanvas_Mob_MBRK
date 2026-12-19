@@ -1,10 +1,13 @@
 package com.mhyddnn.mubarokappmobile.feature.salescanvas
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import com.mhyddnn.mubarokappmobile.feature.invoice_outlet.InvoiceOutletRoutes
 import kotlinx.serialization.Serializable
 import com.mhyddnn.mubarokappmobile.feature.plan.ui.PlanDetailScreen
+import com.mhyddnn.mubarokappmobile.feature.plan.ui.PlanEditScreen
 import com.mhyddnn.mubarokappmobile.feature.plan.ui.PlanFormScreen
 import com.mhyddnn.mubarokappmobile.feature.plan.ui.PlanListScreen
 import com.mhyddnn.mubarokappmobile.feature.salescanvas.ui.SalesCanvasPlaceholderScreen
@@ -16,6 +19,8 @@ object SalesCanvasRoutes {
     @Serializable data object PlanCreate
     /** Dibaca `PlanDetailViewModel` lewat `SavedStateHandle.toRoute()`. */
     @Serializable data class PlanDetail(val id: Int)
+    /** Dibaca `PlanEditViewModel` lewat `SavedStateHandle.toRoute()`. */
+    @Serializable data class PlanEdit(val id: Int)
     @Serializable data object Sale
     @Serializable data object Return
     @Serializable data object Billing
@@ -40,19 +45,31 @@ fun NavGraphBuilder.salesCanvasGraph(navController: NavHostController) {
     composable<SalesCanvasRoutes.PlanCreate> {
         PlanFormScreen(
             onCreated = { id ->
-                // Buat ulang daftar (agar plan baru ikut tampil), lalu buka detail di atasnya.
                 navController.navigate(SalesCanvasRoutes.Plan) {
                     popUpTo<SalesCanvasRoutes.Plan> { inclusive = true }
                 }
                 navController.navigate(SalesCanvasRoutes.PlanDetail(id))
             },
-            // Offline: plan belum punya id → kembali ke daftar, tampil sebagai "Belum terkirim".
             onQueued = onBack,
             onBack = onBack,
         )
     }
     composable<SalesCanvasRoutes.PlanDetail> {
-        PlanDetailScreen(onBack = onBack)
+        PlanDetailScreen(
+            onBack = onBack,
+            onEdit = { id -> navController.navigate(SalesCanvasRoutes.PlanEdit(id)) },
+        )
+    }
+    composable<SalesCanvasRoutes.PlanEdit> {
+        PlanEditScreen(
+            onSaved = { id ->
+                navController.navigate(SalesCanvasRoutes.PlanDetail(id)) {
+                    popUpTo<SalesCanvasRoutes.PlanDetail> { inclusive = true }
+                }
+            },
+            onQueued = onBack,
+            onBack = onBack,
+        )
     }
     composable<SalesCanvasRoutes.Sale> {
         SalesCanvasPlaceholderScreen(title = "Penjualan", onBack = onBack)
@@ -61,6 +78,10 @@ fun NavGraphBuilder.salesCanvasGraph(navController: NavHostController) {
         SalesCanvasPlaceholderScreen(title = "Retur", onBack = onBack)
     }
     composable<SalesCanvasRoutes.Billing> {
-        SalesCanvasPlaceholderScreen(title = "Tagihan", onBack = onBack)
+        LaunchedEffect(Unit) {
+            navController.navigate(InvoiceOutletRoutes.InvoiceOutletList) {
+                popUpTo<SalesCanvasRoutes.Billing> { inclusive = true }
+            }
+        }
     }
 }

@@ -8,12 +8,14 @@ import com.mhyddnn.mubarokappmobile.core.sync.SyncQueueEntity
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.NewPlan
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlan
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlanStatus
+import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlanUpdate
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.Plan
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanKasbon
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanMasterData
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanOption
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanPersonnel
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanProduct
+import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanUpdate
 
 data class PlanPageDto(
     val items: List<PlanDto>? = null,
@@ -37,9 +39,9 @@ data class PlanDto(
     val salesKanvasKasbonMaterial: List<PlanKasbonDto>? = null,
 )
 
-data class PlanVehicleDto(val name: String? = null, val nopol: String? = null)
+data class PlanVehicleDto(val id: Int? = null, val name: String? = null, val nopol: String? = null)
 
-data class PlanNamedDto(val name: String? = null)
+data class PlanNamedDto(val id: Int? = null, val name: String? = null)
 
 data class PlanPersonnelDto(val position: String? = null, val employee: PlanNamedDto? = null)
 
@@ -53,7 +55,6 @@ data class PlanKasbonDto(
     val kasbonMaterialType: PlanNamedDto? = null,
 )
 
-/** Satu record master (market area, kendaraan, karyawan, produk, jenis kasbon); field lain diabaikan. */
 data class MasterOptionDto(
     val id: Int,
     val name: String? = null,
@@ -62,9 +63,8 @@ data class MasterOptionDto(
 )
 
 fun MasterOptionDto.toOption(): PlanOption =
-    PlanOption(id, listOfNotNull(code, name, nopol).joinToString(" · ").ifBlank { "#$id" })
+    PlanOption(id, listOfNotNull(code, name, nopol).joinToString(" - ").ifBlank { "#$id" })
 
-/** Isi `master_data_cache.json`: respons mentah kelima endpoint master. */
 data class PlanMasterCacheDto(
     val marketAreas: List<MasterOptionDto>? = null,
     val vehicles: List<MasterOptionDto>? = null,
@@ -82,7 +82,6 @@ fun PlanMasterCacheDto.toDomain(offlineMessage: String? = null): PlanMasterData 
     offlineMessage = offlineMessage,
 )
 
-/** Body `POST /plan` (endpoint_plan.md §3). Skema BE `strict`: jangan tambah field. */
 data class CreatePlanRequest(
     @SerializedName("tgl_invoice") val tglInvoice: String,
     @SerializedName("tgl_pergi_kanvas") val tglPergiKanvas: String,
@@ -117,8 +116,25 @@ fun NewPlan.toRequest(): CreatePlanRequest = CreatePlanRequest(
     salesKanvasKasbonMaterial = kasbon.map { KasbonRequest(it.typeId, it.price, it.qty) },
 )
 
-/** Body `PATCH /plan/:id/update-status`. */
 data class UpdatePlanStatusRequest(val status: String)
+
+data class UpdatePlanRequest(
+    @SerializedName("tgl_invoice") val tglInvoice: String? = null,
+    @SerializedName("tgl_pergi_kanvas") val tglPergiKanvas: String? = null,
+    @SerializedName("tgl_kembali_kanvas") val tglKembaliKanvas: String? = null,
+    @SerializedName("market_area_id") val marketAreaId: Int? = null,
+    @SerializedName("vehicle_id") val vehicleId: Int? = null,
+    val note: String? = null,
+)
+
+fun PlanUpdate.toRequest(): UpdatePlanRequest = UpdatePlanRequest(
+    tglInvoice = invoiceDate,
+    tglPergiKanvas = departDate,
+    tglKembaliKanvas = returnDate,
+    marketAreaId = marketAreaId,
+    vehicleId = vehicleId,
+    note = note,
+)
 
 fun PlanPageDto.toPage(): Page<PlanDto> {
     val list = items.orEmpty()
@@ -141,7 +157,7 @@ fun PlanDto.toDomain(): Plan = Plan(
     note = note,
     revision = revision ?: 0,
     revisedTo = revisiTo,
-    vehicle = vehicle?.let { listOfNotNull(it.name, it.nopol).joinToString(" · ") }?.ifBlank { null },
+    vehicle = vehicle?.let { listOfNotNull(it.name, it.nopol).joinToString(" - ") }?.ifBlank { null },
     marketArea = marketArea?.name,
     personnel = salesKanvasPersonil.orEmpty().map {
         PlanPersonnel(name = it.employee?.name ?: "-", position = it.position ?: "-")
@@ -156,11 +172,12 @@ fun PlanDto.toDomain(): Plan = Plan(
             qty = it.qty ?: 0,
         )
     },
+    marketAreaId = marketArea?.id,
+    vehicleId = vehicle?.id,
 )
 
 private val gson = Gson()
 
-/** Antrean sinkron `POST plan` → ringkasan untuk daftar; label diambil dari [master] (null = tampil tanpa label). */
 fun SyncQueueEntity.toPendingPlan(master: PlanMasterData?): PendingPlan {
     val req = gson.fromJson(body, CreatePlanRequest::class.java)
     return PendingPlan(
@@ -173,13 +190,15 @@ fun SyncQueueEntity.toPendingPlan(master: PlanMasterData?): PendingPlan {
     )
 }
 
-/**
- * Path antrean sinkron `plan/{id}/update-status` -> id plan-nya. Bergantung pada format path yang ditulis
- * `PlanRepositoryImpl.updateStatus` — ubah keduanya bersamaan.
- */
 fun SyncQueueEntity.toPendingPlanStatus(): PendingPlanStatus = PendingPlanStatus(
     id = id,
     planId = path.split('/')[1].toInt(),
     status = gson.fromJson(body, UpdatePlanStatusRequest::class.java).status,
+    failedMessage = error.takeIf { status == SyncQueueEntity.STATUS_FAILED },
+)
+
+fun SyncQueueEntity.toPendingPlanUpdate(): PendingPlanUpdate = PendingPlanUpdate(
+    id = id,
+    planId = path.split('/')[1].toInt(),
     failedMessage = error.takeIf { status == SyncQueueEntity.STATUS_FAILED },
 )

@@ -37,7 +37,6 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.AppTextButton
 import com.mhyddnn.mubarokappmobile.core.designsystem.EmptyView
 import com.mhyddnn.mubarokappmobile.core.designsystem.ErrorView
 import com.mhyddnn.mubarokappmobile.core.designsystem.ListItemCard
-import com.mhyddnn.mubarokappmobile.core.designsystem.NoticeBanner
 import com.mhyddnn.mubarokappmobile.core.designsystem.PaginationEffect
 import com.mhyddnn.mubarokappmobile.core.designsystem.RefreshableBox
 import com.mhyddnn.mubarokappmobile.core.designsystem.StatusChip
@@ -116,21 +115,12 @@ private fun PlanList(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            state.offlineMessage?.let { reason ->
-                item(key = "offline") {
-                    NoticeBanner(
-                        text = "Menampilkan data tersimpan di HP. $reason",
-                        tone = StatusTone.Warning,
-                        actionText = "Muat ulang",
-                        onAction = onRefresh,
-                    )
-                }
-            }
             items(state.pendingPlans, key = { "pending-${it.id}" }) { pending ->
                 PendingPlanCard(pending, onRetry = onRetryPending, onDiscard = onDiscardPending)
             }
             items(state.plans, key = { it.id }) { plan ->
                 val pending = state.pending.filter { it.planId == plan.id }
+                val pendingUpdate = state.pendingUpdates.filter { it.planId == plan.id }
                 ListItemCard(
                     title = plan.invoice,
                     subtitle = listOfNotNull(plan.marketArea, plan.vehicle).joinToString(" · ").ifBlank { null },
@@ -142,6 +132,11 @@ private fun PlanList(
                             StatusChip(text = "Gagal kirim", tone = StatusTone.Danger)
                         } else if (pending.isNotEmpty()) {
                             StatusChip(text = "Belum terkirim", tone = StatusTone.Warning)
+                        }
+                        if (pendingUpdate.any { it.failedMessage != null }) {
+                            StatusChip(text = "Edit gagal", tone = StatusTone.Danger)
+                        } else if (pendingUpdate.isNotEmpty()) {
+                            StatusChip(text = "Edit menunggu", tone = StatusTone.Warning)
                         }
                     },
                     onClick = { onPlanClick(plan.id) },

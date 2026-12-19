@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.mhyddnn.mubarokappmobile.core.common.Result
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlanStatus
+import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlanUpdate
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.Plan
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanRepository
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.deliveredStatuses
@@ -25,13 +26,10 @@ data class PlanDetailUiState(
     val isLoading: Boolean = true,
     val plan: Plan? = null,
     val errorMessage: String? = null,
-    /** Terisi bila detail dari cache HP karena server tak terjangkau. */
-    val offlineMessage: String? = null,
-    /** Perubahan status plan ini yang belum diterima server, terbaru dulu. */
     val pending: List<PendingPlanStatus> = emptyList(),
+    val pendingUpdates: List<PendingPlanUpdate> = emptyList(),
 )
 
-/** Tampilkan cache dulu (instan & offline), lalu perbarui dari server bila bisa. */
 @HiltViewModel
 class PlanDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -50,7 +48,16 @@ class PlanDetailViewModel @Inject constructor(
                 val list = all.filter { p -> p.planId == planId }
                 val delivered = deliveredStatuses(before = _uiState.value.pending, after = list)
                 _uiState.update { it.copy(pending = list, plan = it.plan?.withDelivered(delivered)) }
-                // Sudah diterima server -> ambil detail terbaru (juga memperbarui cache untuk offline).
+                if (delivered.isNotEmpty()) load()
+            }
+            .launchIn(viewModelScope)
+        repository.pendingUpdates
+            .onEach { all ->
+                val list = all.filter { it.planId == planId }
+                val delivered = _uiState.value.pendingUpdates.filter { p ->
+                    p.failedMessage == null && list.none { it.id == p.id }
+                }
+                _uiState.update { it.copy(pendingUpdates = list) }
                 if (delivered.isNotEmpty()) load()
             }
             .launchIn(viewModelScope)
@@ -58,7 +65,6 @@ class PlanDetailViewModel @Inject constructor(
 
     fun load() {
         viewModelScope.launch {
-            // Cache hanya untuk tampilan pertama: data di layar selalu sama/lebih baru dari cache.
             val cached = if (_uiState.value.plan == null) repository.cachedPlan(planId) else null
             _uiState.update {
                 val plan = it.plan ?: cached
@@ -66,10 +72,10 @@ class PlanDetailViewModel @Inject constructor(
             }
             when (val result = repository.getPlan(planId)) {
                 is Result.Success -> _uiState.update {
-                    it.copy(isLoading = false, plan = result.data, offlineMessage = null)
+                    it.copy(isLoading = false, plan = result.data)
                 }
                 is Result.Error -> _uiState.update {
-                    if (it.plan != null) it.copy(isLoading = false, offlineMessage = result.message)
+                    if (it.plan != null) it.copy(isLoading = false)
                     else it.copy(isLoading = false, errorMessage = result.message)
                 }
                 Result.Loading -> Unit

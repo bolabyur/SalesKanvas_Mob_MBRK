@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +35,7 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.SectionCard
 import com.mhyddnn.mubarokappmobile.core.designsystem.StatusChip
 import com.mhyddnn.mubarokappmobile.core.designsystem.StatusTone
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlanStatus
+import com.mhyddnn.mubarokappmobile.feature.plan.domain.PendingPlanUpdate
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.Plan
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanKasbon
 import com.mhyddnn.mubarokappmobile.feature.plan.domain.PlanPersonnel
@@ -43,9 +46,11 @@ import com.mhyddnn.mubarokappmobile.ui.theme.AppTheme
 import com.mhyddnn.mubarokappmobile.ui.theme.MubarokAppTheme
 import java.math.BigDecimal
 
+
 @Composable
 fun PlanDetailScreen(
     onBack: () -> Unit,
+    onEdit: (Int) -> Unit,
     viewModel: PlanDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,6 +74,7 @@ fun PlanDetailScreen(
                 onChangeStatus = viewModel::updateStatus,
                 onRetryPending = viewModel::retryPending,
                 onDiscardPending = viewModel::discardPending,
+                onEdit = onEdit,
                 modifier = contentModifier,
             )
         }
@@ -83,9 +89,11 @@ private fun PlanDetailContent(
     onChangeStatus: (String) -> Unit,
     onRetryPending: (String) -> Unit,
     onDiscardPending: (String) -> Unit,
+    onEdit: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val status = plan.displayStatus(state.pending)
+    val canEdit = status != PlanStatus.CANCELLED && status != PlanStatus.APPROVED
     val dash = "-"
 
     Column(
@@ -94,15 +102,8 @@ private fun PlanDetailContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        state.offlineMessage?.let { reason ->
-            NoticeBanner(
-                text = "Menampilkan data tersimpan di HP. $reason",
-                tone = StatusTone.Warning,
-                actionText = "Muat ulang",
-                onAction = onReload,
-            )
-        }
         state.pending.forEach { PendingStatusBanner(it, onRetryPending, onDiscardPending) }
+        state.pendingUpdates.forEach { PendingUpdateBanner(it, onRetryPending, onDiscardPending) }
 
         SectionCard(title = plan.invoice, trailing = { StatusChip(PlanStatusUi.status(status)) }) {
             LabeledRow("Tgl invoice", plan.invoiceDate?.let { Formatters.displayIsoDate(it) } ?: dash)
@@ -113,6 +114,15 @@ private fun PlanDetailContent(
             LabeledRow("Revisi ke", plan.revision.toString())
             plan.revisedTo?.let { LabeledRow("Direvisi menjadi", it) }
             plan.note?.let { LabeledRow("Catatan", it) }
+
+            if (canEdit) {
+                Spacer(Modifier.height(8.dp))
+                AppSecondaryButton(
+                    text = "Edit plan",
+                    onClick = { onEdit(plan.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         SectionCard(title = "Personil") {
@@ -159,7 +169,6 @@ private fun StatusActions(current: String, onChangeStatus: (String) -> Unit) {
 
     target?.let { status ->
         val cancel = status == PlanStatus.CANCELLED
-        // Menggunakan AppConfirmDialog
         AppConfirmDialog(
             isVisible = true,
             title = "Ubah status ke ${PlanStatusUi.status(status).text}?",
@@ -187,6 +196,26 @@ private fun PendingStatusBanner(
     }
     Column {
         NoticeBanner(text = "Status : $label ditolak server: $failed", tone = StatusTone.Danger)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            AppTextButton(text = "Buang", onClick = { onDiscard(pending.id) }, color = AppTheme.colors.error)
+            AppTextButton(text = "Kirim ulang", onClick = { onRetry(pending.id) })
+        }
+    }
+}
+
+@Composable
+private fun PendingUpdateBanner(
+    pending: PendingPlanUpdate,
+    onRetry: (String) -> Unit,
+    onDiscard: (String) -> Unit,
+) {
+    val failed = pending.failedMessage
+    if (failed == null) {
+        NoticeBanner(text = "Perubahan plan menunggu sinkron.", tone = StatusTone.Warning)
+        return
+    }
+    Column {
+        NoticeBanner(text = "Perubahan plan ditolak server: $failed", tone = StatusTone.Danger)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             AppTextButton(text = "Buang", onClick = { onDiscard(pending.id) }, color = AppTheme.colors.error)
             AppTextButton(text = "Kirim ulang", onClick = { onRetry(pending.id) })
@@ -222,7 +251,6 @@ private fun PlanDetailPreview() {
                 state = PlanDetailUiState(
                     isLoading = false,
                     plan = previewPlan,
-                    offlineMessage = "Gagal terhubung ke server.",
                     pending = listOf(
                         PendingPlanStatus(id = "status-1", planId = 1, status = PlanStatus.LOADING, failedMessage = null),
                         PendingPlanStatus(id = "status-2", planId = 1, status = PlanStatus.COMPLETE, failedMessage = "Plan sudah terkunci"),
@@ -232,6 +260,7 @@ private fun PlanDetailPreview() {
                 onChangeStatus = {},
                 onRetryPending = {},
                 onDiscardPending = {},
+                onEdit = {},
                 modifier = Modifier
                     .fillMaxSize()
                     .background(AppTheme.colors.background),
