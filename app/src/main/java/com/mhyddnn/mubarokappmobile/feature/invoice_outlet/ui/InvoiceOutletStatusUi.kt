@@ -5,9 +5,10 @@ import com.mhyddnn.mubarokappmobile.core.designsystem.StatusTone
 
 object InvoiceOutletStatusUi {
     fun status(status: String): ChipSpec = when (status.uppercase()) {
-        "DRAFT" -> ChipSpec("Draft", StatusTone.Warning)
+        "DRAFT" -> ChipSpec("Draft", StatusTone.Neutral)
+        "TERKIRIM" -> ChipSpec("Terkirim", StatusTone.Neutral)
         "BATAL" -> ChipSpec("Batal", StatusTone.Danger)
         "LUNAS" -> ChipSpec("Lunas", StatusTone.Success)
-        else -> ChipSpec(status, StatusTone.Neutral)
+        else -> ChipSpec(status.ifBlank { "-" }, StatusTone.Neutral)
     }
 }

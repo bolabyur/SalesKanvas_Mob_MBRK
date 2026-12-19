@@ -72,6 +72,20 @@ class InvoiceOutletRepositoryImpl @Inject constructor(
     override suspend fun cachedInvoice(id: Int): InvoiceOutlet? =
         owner()?.let { dao.get(it, id)?.toDomain() }
 
+    override suspend fun getInvoiceDetail(id: Int): Result<InvoiceOutletDto> {
+        val result = safeApiCall { api.getInvoice(id) }
+        val owner = owner()
+        if (result is Result.Success && owner != null) {
+            dao.get(owner, id)?.let { dao.upsert(listOf(it.copy(json = gson.toJson(result.data)))) }
+        }
+        return result
+    }
+
+    override suspend fun cachedInvoiceDetail(id: Int): InvoiceOutletDto? =
+        owner()?.let { ownerName ->
+            dao.get(ownerName, id)?.let { e -> gson.fromJson(e.json, InvoiceOutletDto::class.java) }
+        }
+
     override suspend fun createInvoice(invoice: NewInvoiceOutlet): Result<CreateInvoiceOutcome> {
         val owner = owner() ?: return Result.Error("Belum login")
         val formattedDate = if (invoice.tglInvoice.length == 10) "${invoice.tglInvoice}T00:00:00.000Z" else invoice.tglInvoice
@@ -96,7 +110,6 @@ class InvoiceOutletRepositoryImpl @Inject constructor(
                     Result.Error("Respons server kosong")
                 }
             } else {
-                // Menangkap pesan error spesifik dari backend (misal: stok habis)
                 val errorBody = response.errorBody()?.string()
                 val errorMessage = try {
                     val json = com.google.gson.JsonParser.parseString(errorBody).asJsonObject
@@ -107,7 +120,6 @@ class InvoiceOutletRepositoryImpl @Inject constructor(
                 Result.Error(errorMessage)
             }
         } catch (_: Exception) {
-            // Jika terjadi error jaringan (offline), masukkan ke antrean sinkron
             syncQueueDao.insert(
                 SyncQueueEntity(id = key, owner = owner, kind = KIND_INVOICE_CREATE, path = "transaksi/invoice", body = gson.toJson(request))
             )
@@ -116,8 +128,34 @@ class InvoiceOutletRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun cancelInvoice(id: Int): Result<Unit> =
-        safeApiCall { api.cancelInvoice(id) }.map { }
+    override suspend fun cancelInvoice(id: Int): Result<Unit> {
+        val result = safeApiCall { api.cancelInvoice(id) }
+        val owner = owner()
+        return when (result) {
+            is Result.Success -> {
+                markCancelledInCache(owner, id)
+                Result.Success(Unit)
+            }
+            is Result.Error -> {
+                // Backend: 404 "Invoice tidak ditemukan atau sudah batal" -> idempoten sukses.
+                if (result.code == 404) {
+                    markCancelledInCache(owner, id)
+                    Result.Success(Unit)
+                } else {
+                    result
+                }
+            }
+            Result.Loading -> Result.Error("Permintaan masih berjalan")
+        }
+    }
+
+    private suspend fun markCancelledInCache(owner: String?, id: Int) {
+        if (owner == null) return
+        val entity = dao.get(owner, id) ?: return
+        val dto = gson.fromJson(entity.json, InvoiceOutletDto::class.java)
+        val updated = dto.copy(status = "BATAL")
+        dao.upsert(listOf(entity.copy(json = gson.toJson(updated))))
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val pendingInvoices: Flow<List<PendingInvoiceOutlet>> = sessionManager.session.flatMapLatest { s ->
@@ -143,7 +181,6 @@ class InvoiceOutletRepositoryImpl @Inject constructor(
         owner()?.let { syncQueueDao.delete(id, it) }
     }
 
-    // --- IMPLEMENTASI MASTER DATA ---
     override suspend fun getPlans(): Result<List<PlanDto>> =
         safeApiCall { api.getPlans() }.map { it.items.orEmpty() }
 

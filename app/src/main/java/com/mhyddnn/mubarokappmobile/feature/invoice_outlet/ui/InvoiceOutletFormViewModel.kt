@@ -55,21 +55,50 @@ class InvoiceOutletFormViewModel @Inject constructor(
 
     init { loadMasterData() }
 
+    private fun Result.Error.isTransientNetwork(): Boolean = when (code) {
+        null, 408, 429 -> true
+        in 500..599 -> true
+        else -> false
+    }
+
+    private fun Result.Error.userMessage(): String = when (code) {
+        401 -> "Sesi berakhir. Silakan login ulang."
+        403 -> "Anda tidak memiliki izin untuk melihat data master."
+        404 -> "Data master tidak ditemukan."
+        else -> message
+    }
+
     fun loadMasterData() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingMaster = true) }
+            _uiState.update { it.copy(isLoadingMaster = true, errorMessage = null) }
+
             val plansResult = repository.getPlans()
             val outletsResult = repository.getOutlets()
             val productsResult = repository.getProducts()
-            val hasData = plansResult is Result.Success || outletsResult is Result.Success
+
+            val errors = listOfNotNull(
+                plansResult as? Result.Error,
+                outletsResult as? Result.Error,
+                productsResult as? Result.Error,
+            )
+            val anyTransient = errors.any { it.isTransientNetwork() }
+            val hasData = plansResult is Result.Success ||
+                    outletsResult is Result.Success ||
+                    productsResult is Result.Success
+
+            val nonTransientMessage = errors
+                .firstOrNull { !it.isTransientNetwork() }
+                ?.userMessage()
+
             _uiState.update { state ->
                 state.copy(
                     plans = (plansResult as? Result.Success)?.data ?: emptyList(),
                     outlets = (outletsResult as? Result.Success)?.data ?: emptyList(),
                     products = (productsResult as? Result.Success)?.data ?: emptyList(),
                     isLoadingMaster = false,
-                    isOffline = plansResult is Result.Error,
-                    hasCachedData = hasData
+                    isOffline = anyTransient,
+                    hasCachedData = hasData,
+                    errorMessage = nonTransientMessage,
                 )
             }
         }
@@ -131,7 +160,13 @@ class InvoiceOutletFormViewModel @Inject constructor(
                         CreateInvoiceOutcome.Queued -> it.copy(queued = true)
                     }
                 }
-                is Result.Error -> _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                is Result.Error -> _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        errorMessage = result.userMessage(),
+                        fieldErrors = result.fieldErrors.orEmpty(),
+                    )
+                }
                 Result.Loading -> Unit
             }
         }

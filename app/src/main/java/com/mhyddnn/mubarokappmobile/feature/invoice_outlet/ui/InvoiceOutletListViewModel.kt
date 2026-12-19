@@ -24,7 +24,6 @@ data class InvoiceOutletListUiState(
     val isRefreshing: Boolean = false,
     val invoices: List<InvoiceOutlet> = emptyList(),
     val errorMessage: String? = null,
-    val offlineMessage: String? = null,
     val pendingInvoices: List<PendingInvoiceOutlet> = emptyList(),
     val availableOutlets: List<OutletDto> = emptyList(),
     val canCreate: Boolean = false
@@ -74,7 +73,6 @@ class InvoiceOutletListViewModel @Inject constructor(
 
     fun retryPending(id: String) { viewModelScope.launch { repository.retryPending(id) } }
     fun discardPending(id: String) { viewModelScope.launch { repository.discardPending(id) } }
-
     fun load() {
         if (_uiState.value.isLoading) return
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -93,18 +91,44 @@ class InvoiceOutletListViewModel @Inject constructor(
         viewModelScope.launch { fetch() }
     }
 
+    private fun Result.Error.isTransientNetwork(): Boolean =
+        code == null || code == 408 || code == 429 || (code in 500..599)
+
+    private fun Result.Error.userMessage(): String = when {
+        code == 401 -> "Sesi berakhir. Silakan login ulang."
+        code == 403 -> "Anda tidak memiliki izin untuk melihat data ini."
+        code == 404 -> "Data tidak ditemukan."
+        else -> message
+    }
+
     private suspend fun fetch() {
         when (val result = repository.getInvoices()) {
             is Result.Success -> _uiState.update { state ->
-                state.copy(isLoading = false, isRefreshing = false, invoices = result.data, errorMessage = null, offlineMessage = null)
+                state.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    invoices = result.data,
+                    errorMessage = null,
+                )
             }
             is Result.Error -> {
                 val cached = repository.cachedInvoices()
+                val transient = result.isTransientNetwork()
+                val msg = result.userMessage()
                 _uiState.update { state ->
                     if (cached.isNotEmpty()) {
-                        state.copy(isLoading = false, isRefreshing = false, invoices = cached, errorMessage = null, offlineMessage = result.message)
+                        state.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            invoices = cached,
+                            errorMessage = if (!transient) msg else null,
+                        )
                     } else {
-                        state.copy(isLoading = false, isRefreshing = false, errorMessage = result.message)
+                        state.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            errorMessage = msg,
+                        )
                     }
                 }
             }

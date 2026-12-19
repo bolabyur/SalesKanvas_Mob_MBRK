@@ -30,7 +30,6 @@ fun InvoiceOutletFormScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Haptic Feedback
     AppHaptic(trigger = state.createdId, pattern = HapticPattern.Success)
     AppHaptic(trigger = state.queued, pattern = HapticPattern.Success)
     AppHaptic(trigger = state.errorMessage, pattern = HapticPattern.Error)
@@ -49,14 +48,12 @@ fun InvoiceOutletFormScreen(
         }
     }
 
-    LaunchedEffect(state.errorMessage) {
-        state.errorMessage?.let { error -> Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
-    }
-
     AppScaffold(title = "Buat Invoice", onBack = onBack) {
         when {
             state.isLoadingMaster -> LoadingView(Modifier.fillMaxSize())
-            state.isOffline && !state.hasCachedData -> OfflineEmptyState(onRetry = viewModel::loadMasterData)
+            state.isOffline && !state.hasCachedData -> OfflineEmptyState(
+                onRetry = viewModel::loadMasterData
+            )
             else -> InvoiceFormContent(
                 state = state,
                 viewModel = viewModel,
@@ -80,28 +77,33 @@ private fun OfflineEmptyState(onRetry: () -> Unit) {
         modifier = Modifier.fillMaxSize().background(AppTheme.colors.background).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().background(AppTheme.colors.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(10.dp)).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_wifi_off, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
-            AppText("Anda sedang offline. Invoice akan disimpan dan dikirim saat online.", style = AppTheme.typography.bodyMedium)
-        }
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
+                    .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_cloud_off, contentDescription = "No Data", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(48.dp))
+                AppLucideIcon(
+                    drawableRes = LucideR.drawable.lucide_ic_cloud_off,
+                    contentDescription = "No Data",
+                    tint = AppTheme.colors.onSurfaceVariant,
+                    modifier = Modifier.size(48.dp)
+                )
                 Spacer(Modifier.height(16.dp))
                 AppText("Data belum tersimpan", style = AppTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                AppText("Data belum tersimpan. Buka fitur ini saat online terlebih dahulu.", style = AppTheme.typography.bodyMedium, color = AppTheme.colors.onSurfaceVariant)
+                AppText(
+                    "Data belum tersimpan. Buka fitur ini saat online terlebih dahulu.",
+                    style = AppTheme.typography.bodyMedium,
+                    color = AppTheme.colors.onSurfaceVariant
+                )
                 Spacer(Modifier.height(16.dp))
                 AppSecondaryButton(text = "Coba lagi", onClick = onRetry)
             }
@@ -119,15 +121,8 @@ private fun InvoiceFormContent(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        if (state.isOffline) {
-            Row(
-                modifier = Modifier.fillMaxWidth().background(AppTheme.colors.outlineVariant.copy(alpha = 0.2f), RoundedCornerShape(10.dp)).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_wifi_off, contentDescription = "Offline", tint = AppTheme.colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
-                AppText("Anda sedang offline. Invoice akan disimpan dan dikirim saat online.", style = AppTheme.typography.bodyMedium)
-            }
+        state.errorMessage?.let { error ->
+            NoticeBanner(text = error, tone = StatusTone.Danger)
         }
 
         AppDropdown(
@@ -151,63 +146,135 @@ private fun InvoiceFormContent(
         Column {
             AppText("Tipe pembayaran *", style = AppTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(4.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
+                    .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
+                    .padding(4.dp)
+            ) {
                 listOf("Tunai", "Kredit").forEach { type ->
                     val isSelected = state.tipePembayaran == type
                     Box(
-                        modifier = Modifier.weight(1f).background(if (isSelected) AppTheme.colors.primary else AppTheme.colors.surface, RoundedCornerShape(8.dp)).clickable { viewModel.setTipePembayaran(type) }.padding(vertical = 10.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                if (isSelected) AppTheme.colors.primary else AppTheme.colors.surface,
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable { viewModel.setTipePembayaran(type) }
+                            .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        AppText(type, style = AppTheme.typography.labelMedium, color = if (isSelected) AppTheme.colors.onPrimary else AppTheme.colors.onSurfaceVariant)
+                        AppText(
+                            type,
+                            style = AppTheme.typography.labelMedium,
+                            color = if (isSelected) AppTheme.colors.onPrimary else AppTheme.colors.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
 
-        Column(modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(16.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
+                .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AppText("Item", style = AppTheme.typography.titleSmall)
-                AppSecondaryButton(text = "+ Tambah item", onClick = viewModel::openBottomSheet, modifier = Modifier.height(32.dp))
+                AppSecondaryButton(
+                    text = "+ Tambah item",
+                    onClick = viewModel::openBottomSheet,
+                    modifier = Modifier.height(32.dp)
+                )
             }
             Spacer(Modifier.height(12.dp))
 
             state.details.forEachIndexed { index, detail ->
                 val product = state.products.find { it.id == detail.produkId }
-                val harga = product?.produkHargas?.find { it.tipeHargaId == state.selectedOutlet?.tipeHargaId }?.harga ?: 0.0
+                val harga = product?.produkHargas
+                    ?.find { it.tipeHargaId == state.selectedOutlet?.tipeHargaId }?.harga ?: 0.0
                 val isHargaError = harga == 0.0
                 val isQtyError = detail.qty <= 0
 
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Column(modifier = Modifier.weight(1f)) {
                             AppText(product?.name ?: "-", style = AppTheme.typography.bodyMedium)
                             if (isHargaError) {
-                                AppText("Harga belum diatur", style = AppTheme.typography.bodySmall, color = AppTheme.colors.error)
+                                AppText(
+                                    "Harga belum diatur",
+                                    style = AppTheme.typography.bodySmall,
+                                    color = AppTheme.colors.error
+                                )
                             } else {
-                                AppText("${Formatters.rupiah(harga.toLong())} / pcs", style = AppTheme.typography.bodySmall, color = AppTheme.colors.onSurfaceVariant)
+                                AppText(
+                                    "${Formatters.rupiah(harga.toLong())} / pcs",
+                                    style = AppTheme.typography.bodySmall,
+                                    color = AppTheme.colors.onSurfaceVariant
+                                )
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            AppText(Formatters.rupiah((detail.qty * harga).toLong()), style = AppTheme.typography.bodyMedium)
+                            AppText(
+                                Formatters.rupiah((detail.qty * harga).toLong()),
+                                style = AppTheme.typography.bodyMedium
+                            )
                             Spacer(Modifier.width(8.dp))
                             AppIconButton(onClick = { viewModel.removeDetail(index) }) {
-                                AppLucideIcon(drawableRes = LucideR.drawable.lucide_ic_trash_2, contentDescription = "Hapus", tint = AppTheme.colors.error, modifier = Modifier.size(24.dp))
+                                AppLucideIcon(
+                                    drawableRes = LucideR.drawable.lucide_ic_trash_2,
+                                    contentDescription = "Hapus",
+                                    tint = AppTheme.colors.error,
+                                    modifier = Modifier.size(24.dp)
+                                )
                             }
                         }
                     }
                     if (isQtyError) {
-                        AppText("Qty harus lebih dari 0", style = AppTheme.typography.bodySmall, color = AppTheme.colors.error)
+                        AppText(
+                            "Qty harus lebih dari 0",
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colors.error
+                        )
                     }
                     if (isHargaError) {
-                        AppText("Harga produk belum diatur untuk tipe harga outlet ini.", style = AppTheme.typography.bodySmall, color = AppTheme.colors.error)
+                        AppText(
+                            "Harga produk belum diatur untuk tipe harga outlet ini.",
+                            style = AppTheme.typography.bodySmall,
+                            color = AppTheme.colors.error
+                        )
                     }
                 }
             }
         }
 
-        Row(modifier = Modifier.fillMaxWidth().background(AppTheme.colors.surface, RoundedCornerShape(10.dp)).border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp)).padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(AppTheme.colors.surface, RoundedCornerShape(10.dp))
+                .border(1.dp, AppTheme.colors.outline, RoundedCornerShape(10.dp))
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             AppText("Perkiraan total", style = AppTheme.typography.titleSmall)
-            AppText(Formatters.rupiah(state.totalEstimasi.toLong()), style = AppTheme.typography.titleMedium)
+            AppText(
+                Formatters.rupiah(state.totalEstimasi.toLong()),
+                style = AppTheme.typography.titleMedium
+            )
         }
 
         AppPrimaryButton(
