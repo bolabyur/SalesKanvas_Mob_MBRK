@@ -40,6 +40,12 @@ fun AppScaffold(
             }
             Row(content = actions)
         }
+
+        // Offline Banner (Desain Stitch)
+        OfflineCacheBanner(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)
+        )
+
         // Content
         Box(modifier = Modifier.weight(1f)) {
             content(PaddingValues(0.dp))

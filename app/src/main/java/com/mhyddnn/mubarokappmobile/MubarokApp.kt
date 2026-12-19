@@ -14,8 +14,8 @@ class MubarokApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Sisa antrean dari sesi sebelumnya ikut dikirim begitu ada sinyal. KEEP: work yang sudah
-        // menunggu jaringan dipakai ulang.
-        syncScheduler.schedule(ExistingWorkPolicy.KEEP)
+        // EXPERIMENT: tunda scheduling sampai MainActivity siap
+        // syncScheduler.schedule(ExistingWorkPolicy.KEEP)
+        // REVERT: uncomment baris di atas untuk restore scheduling startup awal
     }
 }
