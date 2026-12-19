@@ -27,7 +27,6 @@ import java.util.UUID
 import javax.inject.Inject
 
 private const val KIND_VISIT_CREATE = "visit-create"
-private const val KIND_VISIT_STATUS = "visit-status" // <-- DITAMBAHKAN
 
 class VisitRepositoryImpl @Inject constructor(
     private val api: VisitApi,
@@ -99,22 +98,6 @@ class VisitRepositoryImpl @Inject constructor(
         )
         syncScheduler.schedule()
         return Result.Success(CreateVisitOutcome.Queued)
-    }
-
-    // <-- FUNGSI INI SEBELUMNYA HILANG, SEKARANG DITAMBAHKAN -->
-    override suspend fun updateStatus(visitId: Int, status: String) {
-        val owner = checkNotNull(owner()) { "Belum login" }
-        syncQueueDao.insert(
-            SyncQueueEntity(
-                id = UUID.randomUUID().toString(),
-                owner = owner,
-                kind = KIND_VISIT_STATUS,
-                path = "visit/$visitId/update-status",
-                body = gson.toJson(UpdateVisitStatusRequest(status)),
-                method = SyncQueueEntity.METHOD_PATCH,
-            ),
-        )
-        syncScheduler.schedule()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

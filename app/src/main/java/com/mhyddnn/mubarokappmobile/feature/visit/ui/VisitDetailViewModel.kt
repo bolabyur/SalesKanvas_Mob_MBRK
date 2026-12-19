@@ -21,8 +21,6 @@ data class VisitDetailUiState(
     val visit: Visit? = null,
     val errorMessage: String? = null,
     val offlineMessage: String? = null,
-    /** Status yang baru diantrekan dari layar ini, belum tentu sudah diterima server. */
-    val queuedStatus: String? = null,
 )
 
 @HiltViewModel
@@ -40,7 +38,6 @@ class VisitDetailViewModel @Inject constructor(
 
     fun load() {
         viewModelScope.launch {
-            // Cache hanya untuk tampilan pertama; muat ulang tidak boleh menimpa data server.
             val cached = if (_uiState.value.visit == null) repository.cachedVisit(visitId) else null
             _uiState.update {
                 val visit = it.visit ?: cached
@@ -57,11 +54,5 @@ class VisitDetailViewModel @Inject constructor(
                 Result.Loading -> Unit
             }
         }
-    }
-
-    /** Hanya mengantrekan; pengiriman oleh SyncWorker (otomatis saat ada sinyal). */
-    fun updateStatus(status: String) {
-        _uiState.update { it.copy(queuedStatus = status) }
-        viewModelScope.launch { repository.updateStatus(visitId, status) }
     }
 }

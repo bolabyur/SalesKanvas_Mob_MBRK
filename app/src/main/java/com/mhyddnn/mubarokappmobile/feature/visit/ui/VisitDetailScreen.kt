@@ -2,10 +2,14 @@ package com.mhyddnn.mubarokappmobile.feature.visit.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,8 +41,6 @@ fun VisitDetailScreen(
             else -> VisitDetailContent(
                 visit = visit,
                 state = state,
-                onReload = viewModel::load,
-                onChangeStatus = viewModel::updateStatus,
                 modifier = contentModifier,
             )
         }
@@ -49,36 +51,17 @@ fun VisitDetailScreen(
 private fun VisitDetailContent(
     visit: Visit,
     state: VisitDetailUiState,
-    onReload: () -> Unit,
-    onChangeStatus: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val status = state.queuedStatus ?: visit.status
     val dash = "-"
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        state.offlineMessage?.let { reason ->
-            NoticeBanner(
-                text = "Menampilkan data tersimpan di HP. $reason",
-                tone = StatusTone.Warning,
-                actionText = "Muat ulang",
-                onAction = onReload,
-            )
-        }
-        state.queuedStatus?.let {
-            NoticeBanner(
-                text = "Status ${VisitStatusUi.status(it).text} menunggu sinkron. " +
-                        "Dikirim otomatis saat ada sinyal.",
-                tone = StatusTone.Warning,
-            )
-        }
-
         SectionCard(
             title = visit.storeName,
-            trailing = { StatusChip(VisitStatusUi.status(status)) },
+            trailing = { StatusChip(VisitStatusUi.status(visit.status)) },
         ) {
             LabeledRow(
                 "Tgl kunjungan",
@@ -88,45 +71,6 @@ private fun VisitDetailContent(
             LabeledRow("Market area", visit.marketArea ?: dash)
             visit.note?.let { LabeledRow("Catatan", it) }
         }
-
-        if (status != VisitStatusUi.CANCELLED) {
-            StatusActions(current = status, onChangeStatus = onChangeStatus)
-        }
-    }
-}
-
-@Composable
-private fun StatusActions(current: String, onChangeStatus: (String) -> Unit) {
-    var target by remember { mutableStateOf<String?>(null) }
-
-    SectionCard(title = "Ubah status") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(VisitStatusUi.DONE, VisitStatusUi.CANCELLED)
-                .filter { it != current }
-                .forEach { status ->
-                    AppSecondaryButton(
-                        text = VisitStatusUi.status(status).text,
-                        onClick = { target = status },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-        }
-    }
-
-    target?.let { status ->
-        val cancel = status == VisitStatusUi.CANCELLED
-        // Menggunakan AppConfirmDialog
-        AppConfirmDialog(
-            isVisible = true,
-            title = "Ubah status ke ${VisitStatusUi.status(status).text}?",
-            message = if (cancel)
-                "Kunjungan yang dibatalkan tidak bisa diubah lagi. Dikirim otomatis saat ada sinyal."
-            else "Dikirim otomatis saat ada sinyal.",
-            confirmText = "Ubah",
-            onConfirm = { onChangeStatus(status) },
-            onDismiss = { target = null },
-            isDestructive = cancel,
-        )
     }
 }
 
@@ -142,9 +86,7 @@ private fun VisitDetailPreview() {
                     isLoading = false,
                     visit = previewVisit,
                     offlineMessage = "Gagal terhubung ke server.",
-                    queuedStatus = VisitStatusUi.DONE,
                 ),
-                onReload = {}, onChangeStatus = {},
                 modifier = Modifier.fillMaxSize().background(AppTheme.colors.background),
             )
         }

@@ -85,16 +85,6 @@ private fun VisitList(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            state.offlineMessage?.let { reason ->
-                item(key = "offline") {
-                    NoticeBanner(
-                        text = "Menampilkan data tersimpan di HP. $reason",
-                        tone = StatusTone.Warning,
-                        actionText = "Muat ulang",
-                        onAction = onRefresh,
-                    )
-                }
-            }
             items(state.pendingVisits, key = { "pending-${it.id}" }) { pending ->
                 PendingVisitCard(pending, onRetry = onRetryPending, onDiscard = onDiscardPending)
             }

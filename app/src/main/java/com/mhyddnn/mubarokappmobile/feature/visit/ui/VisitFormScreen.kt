@@ -69,14 +69,7 @@ private fun VisitFormContent(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        master.offlineMessage?.let { reason ->
-            NoticeBanner(
-                text = "Pilihan dari data tersimpan di HP. Kunjungan dikirim otomatis saat " +
-                        "ada sinyal. $reason",
-                tone = StatusTone.Warning,
-            )
-        }
-        state.errorMessage?.let { NoticeBanner(text = it, tone = StatusTone.Danger) }
+                state.errorMessage?.let { NoticeBanner(text = it, tone = StatusTone.Danger) }
 
         SectionCard(title = "Data kunjungan") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

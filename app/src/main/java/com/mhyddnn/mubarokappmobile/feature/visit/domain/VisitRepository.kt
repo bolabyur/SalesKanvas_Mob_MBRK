@@ -15,7 +15,4 @@ interface VisitRepository {
     val pendingVisits: Flow<List<PendingVisit>>
     suspend fun retryPending(id: String)
     suspend fun discardPending(id: String)
-    /** Selalu lewat antrean sinkron, juga saat online. */
-    suspend fun updateStatus(visitId: Int, status: String)
-
 }
